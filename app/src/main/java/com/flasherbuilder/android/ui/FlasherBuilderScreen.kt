@@ -468,8 +468,7 @@ private fun LogsTab(
             IconButton(
                 onClick = {
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("FlasherLog", build.logs.joinToString("
-")))
+                    cm.setPrimaryClip(ClipData.newPlainText("FlasherLog", build.logs.joinToString("\n")))
                 },
             ) {
                 Icon(Icons.Default.ContentCopy, contentDescription = "Sao chép log")
