@@ -23,6 +23,8 @@ cp -a "$WORK_DIR/upstream/build_tools_assets" "$STAGE_DIR/"
 cp -a "$WORK_DIR/upstream/flasher_scripts" "$STAGE_DIR/"
 cp -a "$WORK_DIR/upstream/build_scripts" "$STAGE_DIR/"
 cp -a "$WORK_DIR/upstream/Platform-Tools" "$STAGE_DIR/"
+mkdir -p "$STAGE_DIR/otaripper" "$STAGE_DIR/lpmake" "$STAGE_DIR/Platform-Tools"
+
 
 echo "[3/3] Packaging app/src/main/assets/repo_assets.zip..."
 mkdir -p "$ROOT_DIR/app/src/main/assets"
