@@ -184,6 +184,40 @@ def init_env(repo_root: str, native_lib_dir: str) -> str:
 
     fb_backend.check_environment = _android_check_environment
 
+        # 7. Patch normalize_assets() to skip desktop-only / missing dirs on Android.
+    def _android_normalize_assets(repo, target, dev, template):
+        repo = Path(repo)
+        target = Path(target)
+        for directory in ('build_scripts', 'scripts', 'build_tools_assets', 'Platform-Tools'):
+            src_dir = repo / directory
+            if src_dir.is_dir():
+                shutil.copytree(src_dir, target / directory, dirs_exist_ok=True)
+        for directory in ('otaripper', 'lpmake'):
+            (target / directory).mkdir(parents=True, exist_ok=True)
+        for directory in ('bloat', 'flasher_scripts'):
+            if directory == 'bloat' and (repo / 'bloat/assets-manifest.json').is_file():
+                continue
+            src = repo / directory / dev
+            if src.exists():
+                shutil.copytree(src, target / directory / dev, dirs_exist_ok=True)
+        manifest = repo / 'bloat/assets-manifest.json'
+        if manifest.is_file():
+            (target / 'bloat').mkdir(exist_ok=True)
+            shutil.copy2(manifest, target / 'bloat/assets-manifest.json')
+        for p in target.rglob('*'):
+            if p.is_file() and (
+                p.suffix == '.sh'
+                or p.name in (
+                    'otaripper', 'lpmake', 'update-binary',
+                    'pack_super', 'unpack_super', 'pack_super_regional', 'volprompt',
+                )
+            ):
+                if p.suffix == '.sh':
+                    p.write_bytes(p.read_bytes().replace(b'\r\n', b'\n'))
+                p.chmod(p.stat().st_mode | 0o111)
+
+    fb_backend.normalize_assets = _android_normalize_assets
+
     _INITIALIZED = True
     return json.dumps({"ok": True, "repo": repo_str})
 
