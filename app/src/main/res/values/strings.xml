@@ -214,4 +214,31 @@
     <string name="ota_err_check_root">Check root (su) permission for the app.</string>
     <string name="ota_err_load_session">Failed to load previous session.</string>
     <string name="ota_err_invalid_xml_path">Invalid XML path.</string>
+
+    <!-- Bundled ROM Build Tools -->
+    <string name="home_tools_title">Bundled ROM Build Tools</string>
+    <string name="home_tools_desc">Pre-installed lpmake, lpunpack, lpdump, simg2img, otaripper, aria2c, fastzip, Go worker &amp; EXT4 tools — no manual install needed</string>
+    <string name="tools_title">Bundled ROM Tools</string>
+    <string name="tools_subtitle">Pre-installed inside APK (arm64-v8a)</string>
+    <string name="tools_summary_format">%1$d/%2$d native ROM tools ready offline</string>
+    <string name="tools_summary_note">All binaries (plus Python 3.11 &amp; avbtool) are embedded inside this APK and auto-linked on PATH without Termux or manual installation.</string>
+    <string name="tools_runner_title">Quick Command Runner</string>
+    <string name="tools_command_label">Command (e.g. lpmake --help)</string>
+    <string name="tools_run_as_root">Run with root (su)</string>
+    <string name="tools_run_button">Run</string>
+    <string name="tools_exit_code_format">Exit code: %1$d</string>
+    <string name="tools_list_title">Included Binaries</string>
+    <string name="tools_missing">Not bundled</string>
+    <string name="tools_desc_lpmake">Build dynamic super.img partition images</string>
+    <string name="tools_desc_lpunpack">Extract logical partitions from super.img</string>
+    <string name="tools_desc_lpdump">Inspect super.img / liblp metadata</string>
+    <string name="tools_desc_simg2img">Convert Android sparse image to raw image</string>
+    <string name="tools_desc_img2simg">Convert raw image to Android sparse image</string>
+    <string name="tools_desc_otaripper">Extract partitions from OTA payload.bin</string>
+    <string name="tools_desc_aria2c">Multi-connection downloader for OTA &amp; bloat</string>
+    <string name="tools_desc_fastzip">Native Rust high-speed ZIP packer</string>
+    <string name="tools_desc_otaworker">Pre-compiled static Go worker for OTA Slot (no Go SDK needed)</string>
+    <string name="tools_desc_mke2fs">Create EXT4 partition images</string>
+    <string name="tools_desc_e2fsck">Verify and repair EXT4 partition images</string>
+    <string name="tools_desc_selinuxlabel">Apply SELinux file contexts to EXT4 images</string>
 </resources>

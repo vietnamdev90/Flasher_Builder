@@ -79,4 +79,16 @@ else
   chmod +x "$OUT_BIN"
   echo "[lpmake] Installed static prebuilt -> $OUT_BIN"
   file "$OUT_BIN"
+
+  # Also bundle companion ROM build tools from the same android-tools-static archive if present
+  for EXTRA in lpunpack lpdump simg2img img2simg; do
+    EXTRA_FOUND="$(find "$WORK_DIR" -type f -name "$EXTRA" | head -n 1 || true)"
+    if [[ -n "$EXTRA_FOUND" ]]; then
+      if file "$EXTRA_FOUND" | grep -qiE "aarch64|arm64"; then
+        cp "$EXTRA_FOUND" "$ROOT_DIR/app/src/main/jniLibs/arm64-v8a/lib${EXTRA}.so"
+        chmod +x "$ROOT_DIR/app/src/main/jniLibs/arm64-v8a/lib${EXTRA}.so"
+        echo "[$EXTRA] Installed static prebuilt -> lib${EXTRA}.so"
+      fi
+    fi
+  done
 fi

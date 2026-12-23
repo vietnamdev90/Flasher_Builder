@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.flasherbuilder.android.ui.BundledToolsScreen
 import com.flasherbuilder.android.ui.FlasherBuilderScreen
 import com.flasherbuilder.android.ui.HomeScreen
 import com.flasherbuilder.android.ui.MainViewModel
@@ -47,34 +48,46 @@ class MainActivity : ComponentActivity() {
         refreshStoragePermission()
 
         setContent {
-            var showFlasherBuilder by rememberSaveable {
-                mutableStateOf(intent?.getBooleanExtra(EXTRA_OPEN_FLASHER, false) == true)
+            var activeScreen by rememberSaveable {
+                mutableStateOf(
+                    if (intent?.getBooleanExtra(EXTRA_OPEN_FLASHER, false) == true) "flasher" else "home"
+                )
             }
 
             MaterialTheme {
-                if (showFlasherBuilder) {
-                    BackHandler {
-                        showFlasherBuilder = false
+                when (activeScreen) {
+                    "flasher" -> {
+                        BackHandler { activeScreen = "home" }
+                        FlasherBuilderScreen(
+                            viewModel = viewModel,
+                            currentLanguage = activeLanguage,
+                            hasStoragePermission = hasAllFilesAccess.value,
+                            onRequestStoragePermission = ::requestAllFilesPermission,
+                            onToggleLanguage = ::toggleLanguageAndRecreate,
+                            onNavigateBack = { activeScreen = "home" },
+                        )
                     }
-                    FlasherBuilderScreen(
-                        viewModel = viewModel,
-                        currentLanguage = activeLanguage,
-                        hasStoragePermission = hasAllFilesAccess.value,
-                        onRequestStoragePermission = ::requestAllFilesPermission,
-                        onToggleLanguage = ::toggleLanguageAndRecreate,
-                        onNavigateBack = { showFlasherBuilder = false },
-                    )
-                } else {
-                    HomeScreen(
-                        currentLanguage = activeLanguage,
-                        hasStoragePermission = hasAllFilesAccess.value,
-                        onRequestStoragePermission = ::requestAllFilesPermission,
-                        onToggleLanguage = ::toggleLanguageAndRecreate,
-                        onOpenFlasherBuilder = { showFlasherBuilder = true },
-                        onOpenOtaSlot = {
-                            startActivity(Intent(this, OtaSlotActivity::class.java))
-                        },
-                    )
+                    "tools" -> {
+                        BackHandler { activeScreen = "home" }
+                        BundledToolsScreen(
+                            currentLanguage = activeLanguage,
+                            onToggleLanguage = ::toggleLanguageAndRecreate,
+                            onNavigateBack = { activeScreen = "home" },
+                        )
+                    }
+                    else -> {
+                        HomeScreen(
+                            currentLanguage = activeLanguage,
+                            hasStoragePermission = hasAllFilesAccess.value,
+                            onRequestStoragePermission = ::requestAllFilesPermission,
+                            onToggleLanguage = ::toggleLanguageAndRecreate,
+                            onOpenFlasherBuilder = { activeScreen = "flasher" },
+                            onOpenOtaSlot = {
+                                startActivity(Intent(this, OtaSlotActivity::class.java))
+                            },
+                            onOpenBundledTools = { activeScreen = "tools" },
+                        )
+                    }
                 }
             }
         }

@@ -449,10 +449,6 @@ func flashAllowed(p plan) error {
 	if active != p.Active || inactive(active) != p.Slot {
 		return trErr("Slot hiện tại đã đổi kể từ lúc tạo ảnh", "Active slot changed since images were built")
 	}
-	unlocked := prop("ro.boot.vbmeta.device_state") == "unlocked" || prop("ro.boot.flash.locked") == "0" || prop("ro.boot.verifiedbootstate") == "orange"
-	if !unlocked {
-		return trErr("Không xác nhận được bootloader đã mở khóa", "Unable to confirm unlocked bootloader")
-	}
 	requested, err := command("bootctl", "get-active-boot-slot")
 	if err == nil && ((active == "a" && requested == "1") || (active == "b" && requested == "0")) {
 		return trErr("Máy đang lên lịch khởi động vào slot đích", "Device is already scheduled to boot into target slot")

@@ -24,8 +24,16 @@ _NATIVE_LIB_DIR: Path | None = None
 _BINARY_MAP = {
     "otaripper": "libotaripper.so",
     "lpmake": "liblpmake.so",
+    "lpunpack": "liblpunpack.so",
+    "lpdump": "liblpdump.so",
+    "simg2img": "libsimg2img.so",
+    "img2simg": "libimg2simg.so",
     "fastzip": "libfastzip.so",
     "aria2c": "libaria2c.so",
+    "mke2fs": "libmke2fs.so",
+    "e2fsck": "libe2fsck.so",
+    "selinuxlabel": "libselinuxlabel.so",
+    "otaworker": "libotaworker.so",
     "curl": "libcurl.so",
     "gh": "libgh.so",
 }

@@ -214,4 +214,31 @@
     <string name="ota_err_check_root">Kiểm tra quyền root (su) của ứng dụng.</string>
     <string name="ota_err_load_session">Không đọc được phiên làm việc trước.</string>
     <string name="ota_err_invalid_xml_path">Đường dẫn XML không hợp lệ.</string>
+
+    <!-- Bundled ROM Build Tools -->
+    <string name="home_tools_title">Công cụ Build ROM tích hợp sẵn</string>
+    <string name="home_tools_desc">Tích hợp sẵn lpmake, lpunpack, lpdump, simg2img, otaripper, aria2c, fastzip, Go worker &amp; EXT4 — không cần cài thủ công</string>
+    <string name="tools_title">Công cụ Build ROM tích hợp</string>
+    <string name="tools_subtitle">Lưu sẵn trong APK (arm64-v8a)</string>
+    <string name="tools_summary_format">%1$d/%2$d công cụ build ROM sẵn sàng offline</string>
+    <string name="tools_summary_note">Toàn bộ binary (cùng Python 3.11 &amp; avbtool) đã được nhúng sẵn trong APK và tự liên kết vào PATH, không cần Termux hay cài đặt thủ công.</string>
+    <string name="tools_runner_title">Chạy nhanh lệnh công cụ</string>
+    <string name="tools_command_label">Lệnh (vd: lpmake --help)</string>
+    <string name="tools_run_as_root">Chạy với quyền root (su)</string>
+    <string name="tools_run_button">Chạy</string>
+    <string name="tools_exit_code_format">Mã thoát: %1$d</string>
+    <string name="tools_list_title">Danh sách binary tích hợp</string>
+    <string name="tools_missing">Chưa đóng gói</string>
+    <string name="tools_desc_lpmake">Đóng gói ảnh phân vùng động super.img</string>
+    <string name="tools_desc_lpunpack">Giải nén các phân vùng logic từ super.img</string>
+    <string name="tools_desc_lpdump">Đọc và kiểm tra metadata super.img / liblp</string>
+    <string name="tools_desc_simg2img">Chuyển ảnh Android sparse sang raw .img</string>
+    <string name="tools_desc_img2simg">Chuyển ảnh raw .img sang Android sparse</string>
+    <string name="tools_desc_otaripper">Giải nén các phân vùng từ OTA payload.bin</string>
+    <string name="tools_desc_aria2c">Tải đa luồng tốc độ cao cho OTA &amp; bloat</string>
+    <string name="tools_desc_fastzip">Đóng gói ZIP tốc độ cao viết bằng Rust</string>
+    <string name="tools_desc_otaworker">Go worker biên dịch tĩnh sẵn cho OTA Slot (không cần cài Go)</string>
+    <string name="tools_desc_mke2fs">Tạo ảnh phân vùng hệ thống tệp EXT4</string>
+    <string name="tools_desc_e2fsck">Kiểm tra và sửa lỗi ảnh phân vùng EXT4</string>
+    <string name="tools_desc_selinuxlabel">Gắn nhãn ngữ cảnh SELinux cho ảnh EXT4</string>
 </resources>
