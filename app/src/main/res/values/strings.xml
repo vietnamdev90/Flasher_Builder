@@ -1,3 +1,211 @@
 <resources>
-    <string name="app_name">Flasher Builder</string>
+    <string name="app_name">Flasher &amp; OTA</string>
+
+    <!-- Common / Language -->
+    <string name="lang_switch_to_en">EN</string>
+    <string name="lang_switch_to_vi">VI</string>
+    <string name="lang_toggle_desc">Switch language</string>
+    <string name="nav_back">Back</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_close">Close</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_remove">Remove</string>
+    <string name="common_refresh">Refresh</string>
+
+    <!-- Main Launcher / Home -->
+    <string name="home_title">Flasher &amp; OTA</string>
+    <string name="home_subtitle">Choose a tool to get started</string>
+    <string name="home_option_flasher_title">1. Flash Builder</string>
+    <string name="home_option_flasher_desc">Build flashable ROM &amp; super packages from Full OTA ZIPs or URLs.</string>
+    <string name="home_option_flasher_badge">Flasher Builder</string>
+    <string name="home_option_ota_title">2. OTA</string>
+    <string name="home_option_ota_desc">Unpack OTA payload, edit APKs &amp; XML configs, rebuild EXT4, and flash inactive A/B slot (Root).</string>
+    <string name="home_option_ota_badge">OTA Slot (A/B)</string>
+    <string name="home_open">Open</string>
+
+    <!-- Storage permission -->
+    <string name="perm_all_files_notice">All-files storage access is required to read OTA ZIPs and export builds to /sdcard.</string>
+    <string name="perm_grant">Grant</string>
+
+    <!-- Flasher Builder UI -->
+    <string name="fb_title">Flasher Builder</string>
+    <string name="fb_subtitle_format">Free: %.1f GiB • %d combinations</string>
+    <string name="fb_action_check">Check</string>
+    <string name="fb_action_selftest">Self-test</string>
+    <string name="fb_tab_setup">Setup</string>
+    <string name="fb_tab_logs">Build Log</string>
+    <string name="fb_loading_catalog">Initializing Python backend &amp; loading device catalog…</string>
+    <string name="fb_init_error_format">Initialization error: %1$s</string>
+    <string name="fb_init_error_default">Failed to initialize backend.</string>
+
+    <string name="fb_step1_title">1. Device &amp; Flasher Package</string>
+    <string name="fb_label_device">Device</string>
+    <string name="fb_label_kind">Flasher Type</string>
+    <string name="fb_label_region">Region</string>
+    <string name="fb_matched_odm_note">This combination automatically streams a security-patch-matched odm.img from a donor OTA.</string>
+    <string name="fb_abl_label">OPPO Find X9 Ultra ABL:</string>
+    <string name="fb_abl_vulnerable">Vulnerable 16.0.6</string>
+    <string name="fb_abl_stock">Stock ABL</string>
+
+    <string name="fb_step2_title">2. Bloat Assets</string>
+    <string name="fb_recheck_bloat">Recheck</string>
+    <string name="fb_bloat_checking">Checking SHA-256…</string>
+    <string name="fb_bloat_unchecked">Not checked</string>
+    <string name="fb_bloat_ready_format">Ready (%1$d/%2$d valid files)</string>
+    <string name="fb_bloat_missing_format">Missing %1$d/%2$d files</string>
+    <string name="fb_download_bloat">Download Bloat for Current Selection</string>
+
+    <string name="fb_step3_title">3. Full OTA Source</string>
+    <string name="fb_ota_input_label">ZIP file path (/sdcard/…) or HTTP(S) URL</string>
+    <string name="fb_pick_zip">Pick ZIP</string>
+    <string name="fb_ota_catalog">OTA Catalog</string>
+    <string name="fb_base_input_label">Base OTA (ZIP or URL)</string>
+    <string name="fb_pick_base_zip">Pick Base OTA ZIP (SAF)</string>
+
+    <string name="fb_step4_title">4. Output Directory &amp; Packaging</string>
+    <string name="fb_output_dir_label">Output directory</string>
+    <string name="fb_pick_output_dir">Choose output folder</string>
+    <string name="fb_zip_output_checkbox">Compress as ZIP package (required for Recovery flashing)</string>
+    <string name="fb_build_package">Build Package</string>
+
+    <string name="fb_no_active_task">No task run yet.</string>
+    <string name="fb_view_error_log">View Log</string>
+    <string name="fb_error_log_title">Build Error Log</string>
+    <string name="fb_copy_log">Copy log</string>
+    <string name="fb_catalog_title">OTA Version Catalog</string>
+    <string name="fb_catalog_empty">No OTA releases found for this selection.</string>
+    <string name="fb_catalog_meta_format">%1$s • %2$s • Patch: %3$s</string>
+
+    <!-- Flasher Builder ViewModel / SAF / Service -->
+    <string name="fb_saf_output_selected">Selected output folder: %1$s</string>
+    <string name="fb_saf_output_error">Cannot map this SAF folder; please choose a folder in internal storage.</string>
+    <string name="fb_saf_reading">Reading OTA file path…</string>
+    <string name="fb_saf_base_direct">Selected Base OTA directly (zero-copy).</string>
+    <string name="fb_saf_ota_direct">Selected Full OTA directly (zero-copy).</string>
+    <string name="fb_saf_imported">Imported %1$s into app storage.</string>
+    <string name="fb_saf_no_local_map">Unable to map URI to a local path.</string>
+    <string name="fb_saf_no_stream">Unable to open input stream for selected file.</string>
+    <string name="fb_saf_read_error">SAF read error: %1$s</string>
+
+    <string name="fb_service_channel">Flasher Builder Tasks</string>
+    <string name="fb_service_cancel_log">[UI] Sent cancellation signal…</string>
+    <string name="fb_service_running_notif">Running: %1$s</string>
+    <string name="fb_service_running_summary">Running task: %1$s…</string>
+    <string name="fb_service_start_log">=== Starting task: %1$s ===</string>
+    <string name="fb_service_success">Completed task: %1$s</string>
+    <string name="fb_service_cancelled">Task cancelled.</string>
+    <string name="fb_service_failed">Task failed (code %1$d).</string>
+    <string name="fb_service_unknown_error">Unknown error.</string>
+
+    <!-- OTA Slot UI -->
+    <string name="ota_title">OTA Slot</string>
+    <string name="ota_step_zip">OTA ZIP</string>
+    <string name="ota_step_apk">Select APK</string>
+    <string name="ota_step_xml">Edit XML</string>
+    <string name="ota_step_flash">Flash Slot</string>
+
+    <string name="ota_import_heading">Select OTA Package</string>
+    <string name="ota_import_desc">Open a ZIP containing payload.bin. Incremental OTAs read source data from the active slot when needed.</string>
+    <string name="ota_import_card_title">Android Update Package</string>
+    <string name="ota_import_card_desc">Supports rooted ARM64 devices with A/B slots.</string>
+    <string name="ota_pick_zip">Select ZIP File</string>
+
+    <string name="ota_raw_heading">Scan Partitions</string>
+    <string name="ota_raw_desc">Images extracted. Grant root access to mount images and scan APKs.</string>
+    <string name="ota_rescan_apk">Rescan APKs</string>
+
+    <string name="ota_busy_heading">Processing</string>
+    <string name="ota_busy_desc">Progress continues while the app runs in the background.</string>
+    <string name="ota_preparing">Preparing</string>
+
+    <string name="ota_images_count_scope">%1$d OTA images · </string>
+    <string name="ota_images_count_only">%1$d OTA images</string>
+    <string name="ota_review_empty_heading">Prepare OTA Flash</string>
+    <string name="ota_review_empty_desc">All original images from payload.bin will be used.</string>
+    <string name="ota_prepare_full_ota">Prepare Full OTA Flash</string>
+    <string name="ota_review_heading">Select APKs</string>
+    <string name="ota_review_desc">Check APKs to remove from app, priv-app, and del-app.</string>
+    <string name="ota_review_meta">%1$s%2$d scanned partitions · %3$d APKs</string>
+    <string name="ota_add_apk">Add APK</string>
+    <string name="ota_continue_xml">Continue to XML</string>
+    <string name="ota_search_apk_hint">Search by APK name or partition</string>
+    <string name="ota_no_apk_found">No APKs found in app, priv-app, or del-app.</string>
+    <string name="ota_no_apk_match">No APKs match your search.</string>
+    <string name="ota_remove_apk_desc">Remove %1$s</string>
+    <string name="ota_selected_remove_count">%1$d APKs selected for removal</string>
+    <string name="ota_added_apks_count">%1$d APKs to add</string>
+    <string name="ota_remove_added_apk_title">Remove added APK?</string>
+    <string name="ota_apk_target_title">Target folder for APK</string>
+    <string name="ota_save_stage_error">Failed to save current step: %1$s</string>
+
+    <string name="ota_xml_heading">Edit XML Files</string>
+    <string name="ota_xml_desc">Choose a file in etc/config or etc/extension to edit.</string>
+    <string name="ota_xml_added_suffix"> · %1$d APKs to add</string>
+    <string name="ota_xml_summary">%1$d XML files · %2$s</string>
+    <string name="ota_build_ext4">Build EXT4 Images</string>
+    <string name="ota_back_to_apk">Back to APK Selection</string>
+    <string name="ota_xml_empty">No XML files found in these two directories.</string>
+    <string name="ota_search_xml_hint">Search by XML name or path</string>
+    <string name="ota_xml_no_match">No XML files match your search.</string>
+    <string name="ota_xml_saved">Saved</string>
+    <string name="ota_xml_over_limit">Exceeds 2 MiB edit limit</string>
+    <string name="ota_pager_prev">Prev</string>
+    <string name="ota_pager_next">Next</string>
+    <string name="ota_xml_list_btn">XML List</string>
+    <string name="ota_xml_save_btn">Save XML</string>
+    <string name="ota_xml_content_desc">XML Content</string>
+    <string name="ota_xml_discard_title">Discard unsaved changes?</string>
+    <string name="ota_xml_keep_editing">Keep Editing</string>
+    <string name="ota_xml_discard">Discard</string>
+
+    <string name="ota_plan_done_heading">Flashed Slot %1$s</string>
+    <string name="ota_plan_ready_heading">All OTA Images Ready</string>
+    <string name="ota_plan_done_desc">Read back and verified SHA-256 of %1$d flashed images.</string>
+    <string name="ota_plan_ready_desc">Target is slot %1$s. Active slot is %2$s.</string>
+    <string name="ota_slot_active_label">ACTIVE</string>
+    <string name="ota_slot_target_label">TARGET</string>
+    <string name="ota_avb_warning">Modified images may fail AVB verification. Only flash if you have a way to recover the target slot.</string>
+    <string name="ota_flash_all_btn">Flash All to Slot %1$s</string>
+    <string name="ota_back_to_xml">Back to XML Editing</string>
+    <string name="ota_active_still_running">Slot %1$s is still active.</string>
+    <string name="ota_partition_images_count">%1$d partition images</string>
+    <string name="ota_img_rebuilt">Rebuilt EXT4</string>
+    <string name="ota_img_original">Original OTA image</string>
+    <string name="ota_confirm_flash_title">Overwrite Slot %1$s?</string>
+    <string name="ota_confirm_flash_msg">All %1$d OTA images will be flashed to slot %2$s, using rebuilt EXT4 images for modified partitions. Modified images may be rejected by AVB on boot.</string>
+    <string name="ota_confirm_flash_btn">Flash Slot %1$s</string>
+
+    <string name="ota_reset_btn">Clear Session</string>
+    <string name="ota_reset_title">Clear session?</string>
+    <string name="ota_reset_msg">Temporary files and images from OTA Slot will be deleted from app storage.</string>
+    <string name="ota_start_job_error">Failed to start OTA task: %1$s</string>
+    <string name="ota_default_package_name">OTA Package</string>
+
+    <!-- OTA JobService & Session -->
+    <string name="ota_notif_channel">OTA Processing</string>
+    <string name="ota_err_create_workdir">Failed to create working directory.</string>
+    <string name="ota_status_check_root">Checking root access</string>
+    <string name="ota_err_invalid_action">Invalid action.</string>
+    <string name="ota_err_need_root">Root access (su) is required for OTA Slot on A/B devices.</string>
+    <string name="ota_err_invalid_apk_target">No valid APK or destination folder selected.</string>
+    <string name="ota_err_create_apkdir">Failed to create APK staging directory.</string>
+    <string name="ota_status_copy_apk">Copying APK</string>
+    <string name="ota_status_verify_apk">Verifying APK package</string>
+    <string name="ota_err_invalid_apk_sig">Please select a standalone APK with a valid signature.</string>
+    <string name="ota_err_duplicate_apk">Package %1$s is already in the add list.</string>
+    <string name="ota_err_invalid_added_apk">Invalid added APK entry.</string>
+    <string name="ota_status_open_xml">Opening XML file</string>
+    <string name="ota_err_read_xml">Failed to read XML content.</string>
+    <string name="ota_err_xml_limit">Edited XML exceeds the 2 MiB limit.</string>
+    <string name="ota_err_no_open_xml">No XML file is open.</string>
+    <string name="ota_status_save_xml">Validating and saving XML</string>
+    <string name="ota_err_create_xmldir">Failed to create XML save directory.</string>
+    <string name="ota_err_no_zip">No OTA ZIP selected.</string>
+    <string name="ota_status_open_zip">Opening OTA ZIP</string>
+    <string name="ota_status_copy_zip">Copying OTA ZIP</string>
+    <string name="ota_err_open_picker_file">Unable to open file from file picker.</string>
+    <string name="ota_err_arm64_required">OTA worker requires Android ARM64.</string>
+    <string name="ota_err_check_root">Check root (su) permission for the app.</string>
+    <string name="ota_err_load_session">Failed to load previous session.</string>
+    <string name="ota_err_invalid_xml_path">Invalid XML path.</string>
 </resources>

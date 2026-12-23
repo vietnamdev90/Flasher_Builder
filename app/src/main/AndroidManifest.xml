@@ -18,6 +18,7 @@
         android:name=".FlasherApplication"
         android:allowBackup="false"
         android:extractNativeLibs="true"
+        android:icon="@drawable/ic_ota"
         android:label="@string/app_name"
         android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
@@ -33,8 +34,18 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name="vn.otaslot.OtaSlotActivity"
+            android:exported="false"
+            android:theme="@style/Theme.OtaSlot" />
+
         <service
             android:name=".service.BuildForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <service
+            android:name="vn.otaslot.JobService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
     </application>

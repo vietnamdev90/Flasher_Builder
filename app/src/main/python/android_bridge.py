@@ -42,10 +42,10 @@ class _LineStream(io.TextIOBase):
     def write(self, s: str) -> int:
         if not s:
             return 0
-        self._buf += s
+        self._buf += s.replace("\r\n", "\n").replace("\r", "\n")
         while "\n" in self._buf:
             line, self._buf = self._buf.split("\n", 1)
-            if self._callback is not None:
+            if self._callback is not None and line.strip():
                 self._callback.onLog(line)
         return len(s)
 

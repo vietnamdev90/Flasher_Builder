@@ -3,11 +3,12 @@ package com.flasherbuilder.android.ui
 import android.app.Application
 import android.net.Uri
 import android.os.Environment
-import com.flasherbuilder.android.data.SafPathResolver
-import com.flasherbuilder.android.data.SafResolveResult
 import android.os.StatFs
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.flasherbuilder.android.R
+import com.flasherbuilder.android.data.SafPathResolver
+import com.flasherbuilder.android.data.SafResolveResult
 import com.flasherbuilder.android.python.BloatStatus
 import com.flasherbuilder.android.python.CatalogData
 import com.flasherbuilder.android.python.DeviceInfo
@@ -16,6 +17,7 @@ import com.flasherbuilder.android.python.OtaRelease
 import com.flasherbuilder.android.python.PythonBackend
 import com.flasherbuilder.android.service.BuildForegroundService
 import com.flasherbuilder.android.service.BuildStateHolder
+import com.flasherbuilder.android.util.LocaleHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,6 +72,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<SetupUiState> = _uiState.asStateFlow()
     val buildState = BuildStateHolder.state
 
+    private fun localizedContext() = LocaleHelper.wrap(getApplication())
+
     init {
         val defaultBase = File(
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
@@ -116,8 +120,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 recheckBloat()
             } catch (e: Throwable) {
+                val ctx = localizedContext()
                 _uiState.update {
-                    it.copy(loadingCatalog = false, initError = e.message ?: "Không thể khởi tạo backend.")
+                    it.copy(
+                        loadingCatalog = false,
+                        initError = e.message ?: ctx.getString(R.string.fb_init_error_default),
+                    )
                 }
             }
         }
@@ -198,22 +206,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onOutputTreeUriSelected(uri: Uri) {
+        val ctx = localizedContext()
         val resolved = SafPathResolver.resolveTreeUriToPath(uri)
         if (resolved != null) {
             _uiState.update {
-                it.copy(outputDir = resolved, safNotice = "Đã chọn thư mục đầu ra: $resolved")
+                it.copy(outputDir = resolved, safNotice = ctx.getString(R.string.fb_saf_output_selected, resolved))
             }
         } else {
             _uiState.update {
-                it.copy(safNotice = "Không ánh xạ được thư mục SAF này; vui lòng chọn thư mục trong bộ nhớ trong.")
+                it.copy(safNotice = ctx.getString(R.string.fb_saf_output_error))
             }
         }
     }
 
     private fun resolveSafOtaUri(uri: Uri, isBase: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { it.copy(importingSafFile = true, safNotice = "Đang đọc đường dẫn tệp OTA...") }
-            when (val res = SafPathResolver.resolveDocumentUri(getApplication(), uri)) {
+            val ctx = localizedContext()
+            _uiState.update {
+                it.copy(importingSafFile = true, safNotice = ctx.getString(R.string.fb_saf_reading))
+            }
+            when (val res = SafPathResolver.resolveDocumentUri(ctx, uri)) {
                 is SafResolveResult.DirectPath -> {
                     _uiState.update {
                         if (isBase) {
@@ -221,33 +233,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 baseSourceInput = res.path,
                                 baseCatalogId = "",
                                 importingSafFile = false,
-                                safNotice = "Đã chọn Base OTA trực tiếp (không cần copy).",
+                                safNotice = ctx.getString(R.string.fb_saf_base_direct),
                             )
                         } else {
                             it.copy(
                                 otaSourceInput = res.path,
                                 otaCatalogId = "",
                                 importingSafFile = false,
-                                safNotice = "Đã chọn Full OTA trực tiếp (không cần copy).",
+                                safNotice = ctx.getString(R.string.fb_saf_ota_direct),
                             )
                         }
                     }
                 }
                 is SafResolveResult.CopiedPath -> {
+                    val notice = ctx.getString(R.string.fb_saf_imported, res.displayName)
                     _uiState.update {
                         if (isBase) {
                             it.copy(
                                 baseSourceInput = res.path,
                                 baseCatalogId = "",
                                 importingSafFile = false,
-                                safNotice = "Đã nhập ${res.displayName} vào bộ nhớ ứng dụng.",
+                                safNotice = notice,
                             )
                         } else {
                             it.copy(
                                 otaSourceInput = res.path,
                                 otaCatalogId = "",
                                 importingSafFile = false,
-                                safNotice = "Đã nhập ${res.displayName} vào bộ nhớ ứng dụng.",
+                                safNotice = notice,
                             )
                         }
                     }
@@ -318,7 +331,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun runSelfTest() {
-        val s = _uiState.value
         val json = JSONObject().apply {
             put("output", File(getApplication<Application>().filesDir, "selftest_out").absolutePath)
         }

@@ -15,39 +15,50 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.flasherbuilder.android.R
 import com.flasherbuilder.android.python.OtaRelease
 import com.flasherbuilder.android.service.BuildRuntimeState
+import com.flasherbuilder.android.service.BuildStateHolder
 import com.flasherbuilder.android.service.JobStatus
+import com.flasherbuilder.android.util.LocaleHelper
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FlasherBuilderScreen(
     viewModel: MainViewModel,
+    currentLanguage: String,
     hasStoragePermission: Boolean,
     onRequestStoragePermission: () -> Unit,
+    onToggleLanguage: () -> Unit,
+    onNavigateBack: () -> Unit,
 ) {
     val ui by viewModel.uiState.collectAsState()
     val build by viewModel.buildState.collectAsState()
-    var selectedTab by remember { mutableIntStateOf(0) }
     var showCatalogDialog by remember { mutableStateOf(false) }
+    var showErrorLogDialog by remember { mutableStateOf(false) }
 
     val otaFilePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -62,23 +73,40 @@ fun FlasherBuilderScreen(
     ) { uri: Uri? -> uri?.let(viewModel::onOutputTreeUriSelected) }
 
     LaunchedEffect(build.status) {
-        if (build.status == JobStatus.RUNNING) {
-            selectedTab = 1
-        } else if (build.status == JobStatus.SUCCESS && build.activeAction == "bloat") {
-            viewModel.recheckBloat()
+        when (build.status) {
+            JobStatus.RUNNING -> {
+                showErrorLogDialog = false
+            }
+            JobStatus.SUCCESS -> {
+                if (build.activeAction == "bloat") {
+                    viewModel.recheckBloat()
+                }
+            }
+            JobStatus.ERROR -> {
+                showErrorLogDialog = true
+            }
+            else -> Unit
         }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.nav_back),
+                        )
+                    }
+                },
                 title = {
                     Column {
-                        Text("Flasher Builder", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.fb_title), fontWeight = FontWeight.Bold)
                         Text(
                             text = String.format(
                                 Locale.US,
-                                "Trống: %.1f GiB • %d tổ hợp",
+                                stringResource(R.string.fb_subtitle_format),
                                 ui.freeSpaceGiB,
                                 ui.catalog?.totalCombinations ?: 0,
                             ),
@@ -91,33 +119,34 @@ fun FlasherBuilderScreen(
                         onClick = { viewModel.runCheckEnvironment() },
                         enabled = build.status != JobStatus.RUNNING,
                     ) {
-                        Text("Check")
+                        Text(stringResource(R.string.fb_action_check))
                     }
                     TextButton(
                         onClick = { viewModel.runSelfTest() },
                         enabled = build.status != JobStatus.RUNNING,
                     ) {
-                        Text("Self-test")
+                        Text(stringResource(R.string.fb_action_selftest))
+                    }
+                    TextButton(onClick = onToggleLanguage) {
+                        Text(
+                            text = if (currentLanguage == LocaleHelper.LANG_VI) {
+                                stringResource(R.string.lang_switch_to_en)
+                            } else {
+                                stringResource(R.string.lang_switch_to_vi)
+                            },
+                            fontWeight = FontWeight.Bold,
+                        )
                     }
                 },
             )
         },
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    icon = { Icon(Icons.Default.Build, contentDescription = null) },
-                    label = { Text("Cấu hình") },
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Default.Terminal, contentDescription = null) },
-                    label = {
-                        val suffix = if (build.status == JobStatus.RUNNING) " ●" else ""
-                        Text("Log build$suffix")
-                    },
+            if (build.status != JobStatus.IDLE) {
+                BottomProgressBar(
+                    build = build,
+                    onCancel = viewModel::cancelActiveTask,
+                    onOpenErrorLog = { showErrorLogDialog = true },
+                    onDismiss = { BuildStateHolder.dismissStatus() },
                 )
             }
         },
@@ -127,43 +156,36 @@ fun FlasherBuilderScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            if (selectedTab == 0) {
-                SetupTab(
-                    ui = ui,
-                    isRunning = build.status == JobStatus.RUNNING,
-                    hasStoragePermission = hasStoragePermission,
-                    onRequestStoragePermission = onRequestStoragePermission,
-                    onSelectDevice = viewModel::selectDevice,
-                    onSelectKind = viewModel::selectKind,
-                    onSelectRegion = viewModel::selectRegion,
-                    onRecheckBloat = viewModel::recheckBloat,
-                    onDownloadBloat = viewModel::runDownloadBloat,
-                    onOtaChange = viewModel::setOtaSource,
-                    onBaseChange = viewModel::setBaseSource,
-                    onOutputChange = viewModel::setOutputDir,
-                    onZipToggle = viewModel::setZipOutput,
-                    onAblSelect = viewModel::setVulnerableAbl,
-                    onOpenOtaCatalog = {
-                        showCatalogDialog = true
-                        viewModel.fetchOtaReleases(force = false)
-                    },
-                    onPickOtaFile = {
-                        otaFilePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
-                    },
-                    onPickBaseFile = {
-                        baseFilePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
-                    },
-                    onPickOutputFolder = {
-                        outputFolderPicker.launch(null)
-                    },
-                    onStartBuild = viewModel::runBuildPackage,
-                )
-            } else {
-                LogsTab(
-                    build = build,
-                    onCancel = viewModel::cancelActiveTask,
-                )
-            }
+            SetupTab(
+                ui = ui,
+                isRunning = build.status == JobStatus.RUNNING,
+                hasStoragePermission = hasStoragePermission,
+                onRequestStoragePermission = onRequestStoragePermission,
+                onSelectDevice = viewModel::selectDevice,
+                onSelectKind = viewModel::selectKind,
+                onSelectRegion = viewModel::selectRegion,
+                onRecheckBloat = viewModel::recheckBloat,
+                onDownloadBloat = viewModel::runDownloadBloat,
+                onOtaChange = viewModel::setOtaSource,
+                onBaseChange = viewModel::setBaseSource,
+                onOutputChange = viewModel::setOutputDir,
+                onZipToggle = viewModel::setZipOutput,
+                onAblSelect = viewModel::setVulnerableAbl,
+                onOpenOtaCatalog = {
+                    showCatalogDialog = true
+                    viewModel.fetchOtaReleases(force = false)
+                },
+                onPickOtaFile = {
+                    otaFilePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+                },
+                onPickBaseFile = {
+                    baseFilePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+                },
+                onPickOutputFolder = {
+                    outputFolderPicker.launch(null)
+                },
+                onStartBuild = viewModel::runBuildPackage,
+            )
         }
     }
 
@@ -179,6 +201,224 @@ fun FlasherBuilderScreen(
             onDismiss = { showCatalogDialog = false },
         )
     }
+
+    if (showErrorLogDialog && build.status == JobStatus.ERROR) {
+        ErrorLogDialog(
+            build = build,
+            onDismiss = { showErrorLogDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun BottomProgressBar(
+    build: BuildRuntimeState,
+    onCancel: () -> Unit,
+    onOpenErrorLog: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val containerColor = when (build.status) {
+        JobStatus.ERROR -> MaterialTheme.colorScheme.errorContainer
+        JobStatus.SUCCESS -> MaterialTheme.colorScheme.secondaryContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val contentColor = when (build.status) {
+        JobStatus.ERROR -> MaterialTheme.colorScheme.onErrorContainer
+        JobStatus.SUCCESS -> MaterialTheme.colorScheme.onSecondaryContainer
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Surface(
+        tonalElevation = 6.dp,
+        shadowElevation = 6.dp,
+        color = containerColor,
+        contentColor = contentColor,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (build.status == JobStatus.ERROR) {
+                        Icon(
+                            imageVector = Icons.Default.Error,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    } else if (build.status == JobStatus.SUCCESS) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Text(
+                        text = build.summaryMessage.ifBlank { stringResource(R.string.fb_no_active_task) },
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Spacer(Modifier.width(8.dp))
+
+                when (build.status) {
+                    JobStatus.RUNNING -> {
+                        val pctText = if (build.progressPercent in 0..100) {
+                            "${build.progressPercent}%"
+                        } else {
+                            "…"
+                        }
+                        Text(
+                            text = pctText,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        FilledTonalButton(
+                            onClick = onCancel,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Cancel,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.common_cancel))
+                        }
+                    }
+                    JobStatus.ERROR -> {
+                        TextButton(onClick = onOpenErrorLog) {
+                            Text(stringResource(R.string.fb_view_error_log))
+                        }
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
+                        }
+                    }
+                    else -> {
+                        if (build.status == JobStatus.SUCCESS) {
+                            Text(
+                                text = "100%",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
+                        }
+                    }
+                }
+            }
+
+            if (build.status == JobStatus.RUNNING) {
+                if (build.progressPercent in 0..100) {
+                    LinearProgressIndicator(
+                        progress = { build.progressPercent / 100f },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                if (build.currentStepText.isNotBlank() && build.currentStepText != build.summaryMessage) {
+                    Text(
+                        text = build.currentStepText,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = contentColor.copy(alpha = 0.85f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ErrorLogDialog(
+    build: BuildRuntimeState,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(build.logs.size) {
+        if (build.logs.isNotEmpty()) {
+            listState.scrollToItem(build.logs.lastIndex)
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.fb_error_log_title),
+                    fontWeight = FontWeight.Bold,
+                )
+                IconButton(
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("FlasherErrorLog", build.logs.joinToString("\n")))
+                    },
+                ) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.fb_copy_log))
+                }
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (build.summaryMessage.isNotBlank()) {
+                    Text(
+                        text = build.summaryMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 180.dp, max = 360.dp)
+                        .background(Color(0xFF111318), shape = MaterialTheme.shapes.medium)
+                        .padding(10.dp),
+                ) {
+                    items(build.logs) { line ->
+                        Text(
+                            text = line,
+                            color = Color(0xFFE2E8F0),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_close))
+            }
+        },
+    )
 }
 
 @Composable
@@ -222,26 +462,28 @@ private fun SetupTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        "Cần quyền truy cập toàn bộ bộ nhớ để đọc OTA và xuất ZIP vào /sdcard.",
+                        stringResource(R.string.perm_all_files_notice),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Spacer(Modifier.width(8.dp))
-                    Button(onClick = onRequestStoragePermission) { Text("Cấp quyền") }
+                    Button(onClick = onRequestStoragePermission) {
+                        Text(stringResource(R.string.perm_grant))
+                    }
                 }
             }
         }
 
         if (ui.loadingCatalog) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            Text("Đang khởi tạo Python backend & tải bảng thiết bị...")
+            Text(stringResource(R.string.fb_loading_catalog))
             return
         }
 
         if (ui.initError != null) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                 Text(
-                    "Lỗi khởi tạo: ${ui.initError}",
+                    stringResource(R.string.fb_init_error_format, ui.initError),
                     modifier = Modifier.padding(12.dp),
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
@@ -252,46 +494,46 @@ private fun SetupTab(
         // Step 1: Device / Kind / Region
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("1. Thiết bị & Gói Flasher", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.fb_step1_title), fontWeight = FontWeight.SemiBold)
                 DropdownField(
-                    label = "Thiết bị",
+                    label = stringResource(R.string.fb_label_device),
                     selected = ui.selectedDevice,
                     options = ui.catalog?.devices?.map { it.name }.orEmpty(),
                     onSelect = onSelectDevice,
                 )
                 DropdownField(
-                    label = "Loại Flasher",
+                    label = stringResource(R.string.fb_label_kind),
                     selected = ui.selectedKind,
                     options = ui.currentDevice?.kinds?.map { it.name }.orEmpty(),
                     onSelect = onSelectKind,
                 )
                 DropdownField(
-                    label = "Khu vực (Region)",
+                    label = stringResource(R.string.fb_label_region),
                     selected = ui.selectedRegion,
                     options = ui.currentKind?.regions.orEmpty(),
                     onSelect = onSelectRegion,
                 )
                 if (ui.needsMatchedOdm) {
                     Text(
-                        "Tổ hợp này tự động stream odm.img khớp bản vá bảo mật từ donor OTA.",
+                        stringResource(R.string.fb_matched_odm_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
                 if (ui.needsAblChoice) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("OPPO Find X9 Ultra ABL:", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.fb_abl_label), style = MaterialTheme.typography.bodySmall)
                         Spacer(Modifier.width(8.dp))
                         FilterChip(
                             selected = ui.vulnerableAbl == true,
                             onClick = { onAblSelect(true) },
-                            label = { Text("Vulnerable 16.0.6") },
+                            label = { Text(stringResource(R.string.fb_abl_vulnerable)) },
                         )
                         Spacer(Modifier.width(8.dp))
                         FilterChip(
                             selected = ui.vulnerableAbl == false,
                             onClick = { onAblSelect(false) },
-                            label = { Text("Stock ABL") },
+                            label = { Text(stringResource(R.string.fb_abl_stock)) },
                         )
                     }
                 }
@@ -306,16 +548,24 @@ private fun SetupTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("2. Bloat assets", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.fb_step2_title), fontWeight = FontWeight.SemiBold)
                     IconButton(onClick = onRecheckBloat, enabled = !isRunning && !ui.checkingBloat) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Kiểm tra lại")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.fb_recheck_bloat))
                     }
                 }
                 val statusText = when {
-                    ui.checkingBloat -> "Đang kiểm tra SHA-256..."
-                    ui.bloatStatus == null -> "Chưa kiểm tra"
-                    ui.bloatStatus.ready -> "Đã sẵn sàng (${ui.bloatStatus.present}/${ui.bloatStatus.total} tệp hợp lệ)"
-                    else -> "Thiếu ${ui.bloatStatus.missing}/${ui.bloatStatus.total} tệp"
+                    ui.checkingBloat -> stringResource(R.string.fb_bloat_checking)
+                    ui.bloatStatus == null -> stringResource(R.string.fb_bloat_unchecked)
+                    ui.bloatStatus.ready -> stringResource(
+                        R.string.fb_bloat_ready_format,
+                        ui.bloatStatus.present,
+                        ui.bloatStatus.total,
+                    )
+                    else -> stringResource(
+                        R.string.fb_bloat_missing_format,
+                        ui.bloatStatus.missing,
+                        ui.bloatStatus.total,
+                    )
                 }
                 Text(statusText, style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(
@@ -325,7 +575,7 @@ private fun SetupTab(
                 ) {
                     Icon(Icons.Default.CloudDownload, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Tải Bloat cho lựa chọn hiện tại")
+                    Text(stringResource(R.string.fb_download_bloat))
                 }
             }
         }
@@ -333,11 +583,11 @@ private fun SetupTab(
         // Step 3: OTA Source
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("3. Nguồn Full OTA", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.fb_step3_title), fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = ui.otaSourceInput,
                     onValueChange = onOtaChange,
-                    label = { Text("Đường dẫn file ZIP (/sdcard/...) hoặc URL HTTP(S)") },
+                    label = { Text(stringResource(R.string.fb_ota_input_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )
@@ -352,14 +602,14 @@ private fun SetupTab(
                     ) {
                         Icon(Icons.Default.FolderOpen, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
-                        Text("Chọn file ZIP")
+                        Text(stringResource(R.string.fb_pick_zip))
                     }
                     OutlinedButton(
                         onClick = onOpenOtaCatalog,
                         enabled = !isRunning && !ui.importingSafFile,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text("OTA Catalog")
+                        Text(stringResource(R.string.fb_ota_catalog))
                     }
                 }
                 if (ui.importingSafFile) {
@@ -376,7 +626,7 @@ private fun SetupTab(
                     OutlinedTextField(
                         value = ui.baseSourceInput,
                         onValueChange = onBaseChange,
-                        label = { Text("Base OTA (ZIP hoặc URL)") },
+                        label = { Text(stringResource(R.string.fb_base_input_label)) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
@@ -387,7 +637,7 @@ private fun SetupTab(
                     ) {
                         Icon(Icons.Default.FolderOpen, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
-                        Text("Chọn Base OTA ZIP (SAF)")
+                        Text(stringResource(R.string.fb_pick_base_zip))
                     }
                 }
             }
@@ -396,7 +646,7 @@ private fun SetupTab(
         // Step 4: Output & Build
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("4. Thư mục xuất & Đóng gói", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.fb_step4_title), fontWeight = FontWeight.SemiBold)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -405,7 +655,7 @@ private fun SetupTab(
                     OutlinedTextField(
                         value = ui.outputDir,
                         onValueChange = onOutputChange,
-                        label = { Text("Thư mục đầu ra") },
+                        label = { Text(stringResource(R.string.fb_output_dir_label)) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                     )
@@ -413,12 +663,12 @@ private fun SetupTab(
                         onClick = onPickOutputFolder,
                         enabled = !isRunning,
                     ) {
-                        Icon(Icons.Default.FolderOpen, contentDescription = "Chọn thư mục đầu ra")
+                        Icon(Icons.Default.FolderOpen, contentDescription = stringResource(R.string.fb_pick_output_dir))
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = ui.zipOutput, onCheckedChange = onZipToggle)
-                    Text("Nén thành gói ZIP (bắt buộc nếu flash qua Recovery)")
+                    Text(stringResource(R.string.fb_zip_output_checkbox))
                 }
                 val canBuild = !isRunning &&
                     ui.bloatStatus?.ready == true &&
@@ -432,71 +682,8 @@ private fun SetupTab(
                 ) {
                     Icon(Icons.Default.Build, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Build Package")
+                    Text(stringResource(R.string.fb_build_package))
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LogsTab(
-    build: BuildRuntimeState,
-    onCancel: () -> Unit,
-) {
-    val context = LocalContext.current
-    val listState = rememberLazyListState()
-
-    LaunchedEffect(build.logs.size) {
-        if (build.logs.isNotEmpty()) {
-            listState.animateScrollToItem(build.logs.lastIndex)
-        }
-    }
-
-    Column(Modifier.fillMaxSize().padding(12.dp)) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = build.summaryMessage.ifBlank { "Chưa có tác vụ nào." },
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(
-                onClick = {
-                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("FlasherLog", build.logs.joinToString("\n")))
-                },
-            ) {
-                Icon(Icons.Default.ContentCopy, contentDescription = "Sao chép log")
-            }
-            if (build.status == JobStatus.RUNNING) {
-                FilledTonalButton(onClick = onCancel) {
-                    Icon(Icons.Default.Cancel, contentDescription = null)
-                    Spacer(Modifier.width(4.dp))
-                    Text("Hủy")
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFF111318), shape = MaterialTheme.shapes.medium)
-                .padding(10.dp),
-        ) {
-            items(build.logs) { line ->
-                Text(
-                    text = line,
-                    color = Color(0xFFE2E8F0),
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
-                )
             }
         }
     }
@@ -552,9 +739,9 @@ private fun OtaCatalogDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("OTA Version Catalog")
+                Text(stringResource(R.string.fb_catalog_title))
                 IconButton(onClick = onRefresh, enabled = !loading) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Tải lại")
+                    Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.common_refresh))
                 }
             }
         },
@@ -564,7 +751,7 @@ private fun OtaCatalogDialog(
                     CircularProgressIndicator()
                 }
             } else if (releases.isEmpty()) {
-                Text("Không tìm thấy bản OTA nào cho lựa chọn này.")
+                Text(stringResource(R.string.fb_catalog_empty))
             } else {
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(releases) { item ->
@@ -576,7 +763,7 @@ private fun OtaCatalogDialog(
                         ) {
                             Text(item.version, fontWeight = FontWeight.SemiBold)
                             Text(
-                                "${item.model} • ${item.size} • Patch: ${item.patch}",
+                                stringResource(R.string.fb_catalog_meta_format, item.model, item.size, item.patch),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -586,7 +773,7 @@ private fun OtaCatalogDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Đóng") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
         },
     )
 }

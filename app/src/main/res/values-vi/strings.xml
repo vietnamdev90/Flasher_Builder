@@ -1,0 +1,211 @@
+<resources>
+    <string name="app_name">Flasher &amp; OTA</string>
+
+    <!-- Common / Language -->
+    <string name="lang_switch_to_en">EN</string>
+    <string name="lang_switch_to_vi">VI</string>
+    <string name="lang_toggle_desc">Chuyển ngôn ngữ</string>
+    <string name="nav_back">Quay lại</string>
+    <string name="common_cancel">Hủy</string>
+    <string name="common_close">Đóng</string>
+    <string name="common_delete">Xóa</string>
+    <string name="common_remove">Bỏ</string>
+    <string name="common_refresh">Tải lại</string>
+
+    <!-- Main Launcher / Home -->
+    <string name="home_title">Flasher &amp; OTA</string>
+    <string name="home_subtitle">Chọn công cụ bạn muốn sử dụng</string>
+    <string name="home_option_flasher_title">1. Flash Builder</string>
+    <string name="home_option_flasher_desc">Tạo gói Flasher / super từ file Full OTA ZIP hoặc URL cho nhiều thiết bị.</string>
+    <string name="home_option_flasher_badge">Flasher Builder</string>
+    <string name="home_option_ota_title">2. OTA</string>
+    <string name="home_option_ota_desc">Tách payload OTA, gỡ/thêm APK, chỉnh XML, đóng gói EXT4 và ghi vào slot A/B (Root).</string>
+    <string name="home_option_ota_badge">OTA Slot (A/B)</string>
+    <string name="home_open">Mở</string>
+
+    <!-- Storage permission -->
+    <string name="perm_all_files_notice">Cần quyền truy cập toàn bộ bộ nhớ để đọc OTA và xuất ZIP vào /sdcard.</string>
+    <string name="perm_grant">Cấp quyền</string>
+
+    <!-- Flasher Builder UI -->
+    <string name="fb_title">Flasher Builder</string>
+    <string name="fb_subtitle_format">Trống: %.1f GiB • %d tổ hợp</string>
+    <string name="fb_action_check">Check</string>
+    <string name="fb_action_selftest">Self-test</string>
+    <string name="fb_tab_setup">Cấu hình</string>
+    <string name="fb_tab_logs">Log build</string>
+    <string name="fb_loading_catalog">Đang khởi tạo Python backend &amp; tải bảng thiết bị…</string>
+    <string name="fb_init_error_format">Lỗi khởi tạo: %1$s</string>
+    <string name="fb_init_error_default">Không thể khởi tạo backend.</string>
+
+    <string name="fb_step1_title">1. Thiết bị &amp; Gói Flasher</string>
+    <string name="fb_label_device">Thiết bị</string>
+    <string name="fb_label_kind">Loại Flasher</string>
+    <string name="fb_label_region">Khu vực (Region)</string>
+    <string name="fb_matched_odm_note">Tổ hợp này tự động stream odm.img khớp bản vá bảo mật từ donor OTA.</string>
+    <string name="fb_abl_label">OPPO Find X9 Ultra ABL:</string>
+    <string name="fb_abl_vulnerable">Vulnerable 16.0.6</string>
+    <string name="fb_abl_stock">Stock ABL</string>
+
+    <string name="fb_step2_title">2. Bloat assets</string>
+    <string name="fb_recheck_bloat">Kiểm tra lại</string>
+    <string name="fb_bloat_checking">Đang kiểm tra SHA-256…</string>
+    <string name="fb_bloat_unchecked">Chưa kiểm tra</string>
+    <string name="fb_bloat_ready_format">Đã sẵn sàng (%1$d/%2$d tệp hợp lệ)</string>
+    <string name="fb_bloat_missing_format">Thiếu %1$d/%2$d tệp</string>
+    <string name="fb_download_bloat">Tải Bloat cho lựa chọn hiện tại</string>
+
+    <string name="fb_step3_title">3. Nguồn Full OTA</string>
+    <string name="fb_ota_input_label">Đường dẫn file ZIP (/sdcard/…) hoặc URL HTTP(S)</string>
+    <string name="fb_pick_zip">Chọn file ZIP</string>
+    <string name="fb_ota_catalog">OTA Catalog</string>
+    <string name="fb_base_input_label">Base OTA (ZIP hoặc URL)</string>
+    <string name="fb_pick_base_zip">Chọn Base OTA ZIP (SAF)</string>
+
+    <string name="fb_step4_title">4. Thư mục xuất &amp; Đóng gói</string>
+    <string name="fb_output_dir_label">Thư mục đầu ra</string>
+    <string name="fb_pick_output_dir">Chọn thư mục đầu ra</string>
+    <string name="fb_zip_output_checkbox">Nén thành gói ZIP (bắt buộc nếu flash qua Recovery)</string>
+    <string name="fb_build_package">Build Package</string>
+
+    <string name="fb_no_active_task">Chưa có tác vụ nào.</string>
+    <string name="fb_view_error_log">Xem lỗi</string>
+    <string name="fb_error_log_title">Log lỗi</string>
+    <string name="fb_copy_log">Sao chép log</string>
+    <string name="fb_catalog_title">OTA Version Catalog</string>
+    <string name="fb_catalog_empty">Không tìm thấy bản OTA nào cho lựa chọn này.</string>
+    <string name="fb_catalog_meta_format">%1$s • %2$s • Patch: %3$s</string>
+
+    <!-- Flasher Builder ViewModel / SAF / Service -->
+    <string name="fb_saf_output_selected">Đã chọn thư mục đầu ra: %1$s</string>
+    <string name="fb_saf_output_error">Không ánh xạ được thư mục SAF này; vui lòng chọn thư mục trong bộ nhớ trong.</string>
+    <string name="fb_saf_reading">Đang đọc đường dẫn tệp OTA…</string>
+    <string name="fb_saf_base_direct">Đã chọn Base OTA trực tiếp (không cần copy).</string>
+    <string name="fb_saf_ota_direct">Đã chọn Full OTA trực tiếp (không cần copy).</string>
+    <string name="fb_saf_imported">Đã nhập %1$s vào bộ nhớ ứng dụng.</string>
+    <string name="fb_saf_no_local_map">Không thể ánh xạ URI sang đường dẫn cục bộ.</string>
+    <string name="fb_saf_no_stream">Không mở được luồng dữ liệu từ tệp đã chọn.</string>
+    <string name="fb_saf_read_error">Lỗi đọc tệp SAF: %1$s</string>
+
+    <string name="fb_service_channel">Tác vụ Flasher Builder</string>
+    <string name="fb_service_cancel_log">[UI] Đã gửi tín hiệu hủy tiến trình…</string>
+    <string name="fb_service_running_notif">Đang chạy: %1$s</string>
+    <string name="fb_service_running_summary">Đang chạy tác vụ: %1$s…</string>
+    <string name="fb_service_start_log">=== Bắt đầu tác vụ: %1$s ===</string>
+    <string name="fb_service_success">Hoàn tất tác vụ: %1$s</string>
+    <string name="fb_service_cancelled">Đã hủy tác vụ.</string>
+    <string name="fb_service_failed">Tác vụ thất bại (mã %1$d).</string>
+    <string name="fb_service_unknown_error">Lỗi không xác định.</string>
+
+    <!-- OTA Slot UI -->
+    <string name="ota_title">OTA Slot</string>
+    <string name="ota_step_zip">ZIP OTA</string>
+    <string name="ota_step_apk">Chọn APK</string>
+    <string name="ota_step_xml">Chỉnh XML</string>
+    <string name="ota_step_flash">Ghi slot</string>
+
+    <string name="ota_import_heading">Chọn gói OTA</string>
+    <string name="ota_import_desc">Mở ZIP có payload.bin. OTA incremental dùng dữ liệu gốc từ slot đang chạy khi bản vá cần.</string>
+    <string name="ota_import_card_title">Gói cập nhật Android</string>
+    <string name="ota_import_card_desc">Hỗ trợ điện thoại ARM64 đã root, dùng hai slot A/B.</string>
+    <string name="ota_pick_zip">Chọn file ZIP</string>
+
+    <string name="ota_raw_heading">Quét phân vùng</string>
+    <string name="ota_raw_desc">Ảnh đã được tách. Cấp quyền root để mở ảnh và quét APK.</string>
+    <string name="ota_rescan_apk">Quét lại APK</string>
+
+    <string name="ota_busy_heading">Đang xử lý</string>
+    <string name="ota_busy_desc">Tiến trình tiếp tục khi ứng dụng chạy nền.</string>
+    <string name="ota_preparing">Đang chuẩn bị</string>
+
+    <string name="ota_images_count_scope">%1$d ảnh OTA · </string>
+    <string name="ota_images_count_only">%1$d ảnh OTA</string>
+    <string name="ota_review_empty_heading">Chuẩn bị ghi OTA</string>
+    <string name="ota_review_empty_desc">Sẽ dùng toàn bộ ảnh gốc từ payload.bin.</string>
+    <string name="ota_prepare_full_ota">Chuẩn bị ghi toàn bộ OTA</string>
+    <string name="ota_review_heading">Chọn APK</string>
+    <string name="ota_review_desc">Đánh dấu APK cần gỡ trong app, priv-app và del-app.</string>
+    <string name="ota_review_meta">%1$s%2$d phân vùng quét · %3$d APK</string>
+    <string name="ota_add_apk">Thêm APK</string>
+    <string name="ota_continue_xml">Tiếp tục đến XML</string>
+    <string name="ota_search_apk_hint">Tìm theo tên APK hoặc phân vùng</string>
+    <string name="ota_no_apk_found">Không tìm thấy APK trong app, priv-app hoặc del-app.</string>
+    <string name="ota_no_apk_match">Không có APK khớp tìm kiếm.</string>
+    <string name="ota_remove_apk_desc">Gỡ %1$s</string>
+    <string name="ota_selected_remove_count">%1$d APK chọn gỡ</string>
+    <string name="ota_added_apks_count">%1$d APK sẽ thêm</string>
+    <string name="ota_remove_added_apk_title">Bỏ APK đã chọn thêm?</string>
+    <string name="ota_apk_target_title">Thư mục đích cho APK</string>
+    <string name="ota_save_stage_error">Không lưu được bước hiện tại: %1$s</string>
+
+    <string name="ota_xml_heading">Chỉnh file XML</string>
+    <string name="ota_xml_desc">Chọn tệp trong etc/config hoặc etc/extension để chỉnh sửa.</string>
+    <string name="ota_xml_added_suffix"> · %1$d APK sẽ thêm</string>
+    <string name="ota_xml_summary">%1$d tệp XML · %2$s</string>
+    <string name="ota_build_ext4">Tạo ảnh EXT4</string>
+    <string name="ota_back_to_apk">Quay lại chọn APK</string>
+    <string name="ota_xml_empty">Không tìm thấy tệp XML trong hai thư mục này.</string>
+    <string name="ota_search_xml_hint">Tìm theo tên hoặc đường dẫn XML</string>
+    <string name="ota_xml_no_match">Không có tệp XML khớp tìm kiếm.</string>
+    <string name="ota_xml_saved">Đã lưu</string>
+    <string name="ota_xml_over_limit">Vượt giới hạn chỉnh sửa 2 MiB</string>
+    <string name="ota_pager_prev">Trước</string>
+    <string name="ota_pager_next">Tiếp</string>
+    <string name="ota_xml_list_btn">Danh sách XML</string>
+    <string name="ota_xml_save_btn">Lưu XML</string>
+    <string name="ota_xml_content_desc">Nội dung XML</string>
+    <string name="ota_xml_discard_title">Bỏ nội dung chưa lưu?</string>
+    <string name="ota_xml_keep_editing">Tiếp tục sửa</string>
+    <string name="ota_xml_discard">Bỏ</string>
+
+    <string name="ota_plan_done_heading">Đã ghi slot %1$s</string>
+    <string name="ota_plan_ready_heading">Toàn bộ ảnh OTA đã sẵn sàng</string>
+    <string name="ota_plan_done_desc">Đã đọc lại và xác minh SHA-256 của %1$d ảnh đã ghi.</string>
+    <string name="ota_plan_ready_desc">Đích ghi là slot %1$s. Điện thoại đang chạy slot %2$s.</string>
+    <string name="ota_slot_active_label">ĐANG CHẠY</string>
+    <string name="ota_slot_target_label">ĐÍCH GHI</string>
+    <string name="ota_avb_warning">Ảnh đã sửa có thể không vượt qua AVB. Chỉ ghi khi có cách khôi phục slot đích.</string>
+    <string name="ota_flash_all_btn">Flash toàn bộ vào slot %1$s</string>
+    <string name="ota_back_to_xml">Quay lại chỉnh XML</string>
+    <string name="ota_active_still_running">Slot %1$s vẫn đang hoạt động.</string>
+    <string name="ota_partition_images_count">%1$d ảnh phân vùng</string>
+    <string name="ota_img_rebuilt">EXT4 tạo lại</string>
+    <string name="ota_img_original">Ảnh OTA gốc</string>
+    <string name="ota_confirm_flash_title">Ghi đè slot %1$s?</string>
+    <string name="ota_confirm_flash_msg">Toàn bộ %1$d ảnh trong OTA sẽ được ghi vào slot %2$s, dùng bản EXT4 đã tạo lại cho những phân vùng đã xử lý. Ảnh sửa đổi có thể bị AVB từ chối khi khởi động.</string>
+    <string name="ota_confirm_flash_btn">Ghi slot %1$s</string>
+
+    <string name="ota_reset_btn">Xóa phiên làm việc</string>
+    <string name="ota_reset_title">Xóa phiên làm việc?</string>
+    <string name="ota_reset_msg">Các tệp và ảnh tạm của OTA Slot sẽ bị xóa khỏi bộ nhớ ứng dụng.</string>
+    <string name="ota_start_job_error">Không khởi động được tác vụ OTA: %1$s</string>
+    <string name="ota_default_package_name">Gói OTA</string>
+
+    <!-- OTA JobService & Session -->
+    <string name="ota_notif_channel">Xử lý OTA</string>
+    <string name="ota_err_create_workdir">Không tạo được thư mục công việc.</string>
+    <string name="ota_status_check_root">Đang kiểm tra quyền root</string>
+    <string name="ota_err_invalid_action">Tác vụ không hợp lệ.</string>
+    <string name="ota_err_need_root">Cần cấp quyền root (su) cho OTA Slot trên thiết bị A/B.</string>
+    <string name="ota_err_invalid_apk_target">Chưa chọn APK hoặc thư mục đích hợp lệ.</string>
+    <string name="ota_err_create_apkdir">Không tạo được thư mục lưu APK.</string>
+    <string name="ota_status_copy_apk">Đang sao chép APK</string>
+    <string name="ota_status_verify_apk">Đang kiểm tra gói APK</string>
+    <string name="ota_err_invalid_apk_sig">Hãy chọn tệp APK độc lập có chữ ký hợp lệ.</string>
+    <string name="ota_err_duplicate_apk">Gói %1$s đã có trong danh sách thêm.</string>
+    <string name="ota_err_invalid_added_apk">APK thêm vào không hợp lệ.</string>
+    <string name="ota_status_open_xml">Đang mở tệp XML</string>
+    <string name="ota_err_read_xml">Không đọc được nội dung XML.</string>
+    <string name="ota_err_xml_limit">Bản sửa XML vượt giới hạn 2 MiB.</string>
+    <string name="ota_err_no_open_xml">Chưa mở tệp XML.</string>
+    <string name="ota_status_save_xml">Đang kiểm tra và lưu XML</string>
+    <string name="ota_err_create_xmldir">Không tạo được thư mục lưu XML.</string>
+    <string name="ota_err_no_zip">Chưa chọn ZIP OTA.</string>
+    <string name="ota_status_open_zip">Đang mở ZIP OTA</string>
+    <string name="ota_status_copy_zip">Đang sao chép ZIP OTA</string>
+    <string name="ota_err_open_picker_file">Không mở được tệp từ bộ chọn tệp.</string>
+    <string name="ota_err_arm64_required">Bộ xử lý OTA yêu cầu Android ARM64.</string>
+    <string name="ota_err_check_root">Kiểm tra quyền root (su) của ứng dụng.</string>
+    <string name="ota_err_load_session">Không đọc được phiên làm việc trước.</string>
+    <string name="ota_err_invalid_xml_path">Đường dẫn XML không hợp lệ.</string>
+</resources>

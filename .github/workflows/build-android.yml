@@ -1,10 +1,14 @@
-name: Build FlasherBuilder Android APK (arm64-v8a)
+name: Build Flasher & OTA Unified APK (arm64-v8a)
 
 on:
   workflow_dispatch:
     inputs:
       upstream_ref:
         description: 'Branch or tag of koaaN/Flasher_Builder'
+        required: false
+        default: 'main'
+      ota_ref:
+        description: 'Branch or tag of vietnamdev90/OTA'
         required: false
         default: 'main'
       build_lpmake_from_source:
@@ -18,8 +22,13 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-24.04
+    env:
+      BOOTLIN_TOOLCHAIN: aarch64--musl--stable-2025.08-1
+      CGO_CXXFLAGS: -include cstdint
+      CGO_CXXFLAGS_ALLOW: ".*"
+
     steps:
-      - name: Checkout Android project
+      - name: Checkout unified Android project
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -37,6 +46,11 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
+      - name: Set up Go 1.24 (for OTA worker)
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.0'
 
       - name: Configure preinstalled Android SDK & NDK
         run: |
@@ -57,12 +71,31 @@ jobs:
             echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
           fi
 
+      - name: Cache Bootlin ARM64 musl toolchain (for OTA native worker & ext4 tools)
+        id: cache-toolchain
+        uses: actions/cache@v4
+        with:
+          path: /tmp/toolchain
+          key: bootlin-${{ env.BOOTLIN_TOOLCHAIN }}
+
+      - name: Download Bootlin ARM64 musl toolchain
+        if: steps.cache-toolchain.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/toolchain
+          curl -fL "https://toolchains.bootlin.com/downloads/releases/toolchains/aarch64/tarballs/${BOOTLIN_TOOLCHAIN}.tar.xz" \
+            -o /tmp/toolchain.tar.xz
+          tar -xJf /tmp/toolchain.tar.xz -C /tmp/toolchain --strip-components=1
+          rm -f /tmp/toolchain.tar.xz
+
+      - name: Add Bootlin toolchain to PATH
+        run: echo "/tmp/toolchain/bin" >> "$GITHUB_PATH"
+
       - name: Sync upstream koaaN/Flasher_Builder
         run: |
           chmod +x scripts/sync_upstream.sh scripts/build_lpmake_arm64.sh
           ./scripts/sync_upstream.sh "${{ github.event.inputs.upstream_ref || 'main' }}"
 
-      - name: Fetch arm64-v8a native binaries (otaripper, aria2c)
+      - name: Fetch FlasherBuilder arm64-v8a binaries (otaripper, aria2c)
         run: |
           mkdir -p app/src/main/jniLibs/arm64-v8a tmp_bins
           # 1. otaripper v3.5.0 (android-arm64 ZIP)
@@ -98,7 +131,36 @@ jobs:
             cp tmp_upstream/tools/fastzip/target/aarch64-linux-android/release/fastzip app/src/main/jniLibs/arm64-v8a/libfastzip.so
           fi
 
-      - name: Verify bundled arm64-v8a binaries
+      - name: Build OTA Slot native arm64-v8a binaries (libotaworker, mke2fs, e2fsck, selinuxlabel)
+        run: |
+          git clone --depth 1 --branch "${{ github.event.inputs.ota_ref || 'main' }}" https://github.com/vietnamdev90/OTA.git tmp_ota
+          (
+            cd tmp_ota/worker
+            go test -buildvcs=false ./...
+          )
+          (
+            cd tmp_ota
+            chmod +x build-ext4-tools.sh build-xz.sh
+            JOBS="$(nproc)" ./build-ext4-tools.sh
+            CC="aarch64-buildroot-linux-musl-gcc" XZ_BUILD="$PWD/build/xz-arm64" ./build-xz.sh
+            cd worker
+            CGO_ENABLED=1 GOOS=linux GOARCH=arm64 \
+              CC="aarch64-buildroot-linux-musl-gcc" \
+              CXX="aarch64-buildroot-linux-musl-g++" \
+              CGO_CFLAGS="-O2 -I$PWD/../build/xz-arm64/xz-5.8.1/src/liblzma/api" \
+              CGO_LDFLAGS="$PWD/../build/xz-arm64/obj/src/liblzma/.libs/liblzma.a" \
+              go build -tags=fastxz -buildvcs=false -trimpath \
+              -ldflags="-s -w -linkmode=external -extldflags '-static -Wl,-z,max-page-size=16384,-z,common-page-size=16384'" \
+              -o "$PWD/../build/libotaworker.so" .
+          )
+          mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/assets/legal
+          install -m 755 tmp_ota/build/libotaworker.so app/src/main/jniLibs/arm64-v8a/libotaworker.so
+          install -m 755 tmp_ota/build/ext4-arm64/mke2fs app/src/main/jniLibs/arm64-v8a/libmke2fs.so
+          install -m 755 tmp_ota/build/ext4-arm64/e2fsck app/src/main/jniLibs/arm64-v8a/libe2fsck.so
+          install -m 755 tmp_ota/build/ext4-arm64/selinuxlabel app/src/main/jniLibs/arm64-v8a/libselinuxlabel.so
+          cp tmp_ota/third_party/notices/*.txt app/src/main/assets/legal/
+
+      - name: Verify all bundled arm64-v8a binaries
         run: |
           ls -lh app/src/main/jniLibs/arm64-v8a/
           file app/src/main/jniLibs/arm64-v8a/*.so
@@ -107,9 +169,8 @@ jobs:
         run: |
           gradle assembleDebug
 
-      - name: Upload APK Artifact
+      - name: Upload Unified APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FlasherBuilder-arm64-v8a-debug
+          name: FlasherOTA-arm64-v8a-debug
           path: app/build/outputs/apk/debug/*.apk
-          

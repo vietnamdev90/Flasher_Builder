@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import com.flasherbuilder.android.R
 import java.io.File
 import java.io.FileOutputStream
 
@@ -43,7 +44,7 @@ object SafPathResolver {
         }
 
         if (!allowCopyFallback) {
-            return SafResolveResult.Error("Không thể ánh xạ URI sang đường dẫn cục bộ.")
+            return SafResolveResult.Error(context.getString(R.string.fb_saf_no_local_map))
         }
 
         return try {
@@ -55,10 +56,12 @@ object SafPathResolver {
                 FileOutputStream(target).use { output ->
                     input.copyTo(output, bufferSize = 256 * 1024)
                 }
-            } ?: return SafResolveResult.Error("Không mở được luồng dữ liệu từ tệp đã chọn.")
+            } ?: return SafResolveResult.Error(context.getString(R.string.fb_saf_no_stream))
             SafResolveResult.CopiedPath(target.absolutePath, displayName)
         } catch (e: Throwable) {
-            SafResolveResult.Error("Lỗi đọc tệp SAF: ${e.message}")
+            SafResolveResult.Error(
+                context.getString(R.string.fb_saf_read_error, e.message ?: "")
+            )
         }
     }
 
