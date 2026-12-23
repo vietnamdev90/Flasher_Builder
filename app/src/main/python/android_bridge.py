@@ -184,7 +184,7 @@ def init_env(repo_root: str, native_lib_dir: str) -> str:
 
     fb_backend.check_environment = _android_check_environment
 
-        # 7. Patch normalize_assets() to skip desktop-only / missing dirs on Android.
+    # 7. Patch normalize_assets() to skip desktop-only / missing dirs on Android.
     def _android_normalize_assets(repo, target, dev, template):
         repo = Path(repo)
         target = Path(target)
@@ -280,13 +280,22 @@ def check_bloat_status(device: str, kind: str, region: str, bloat_dir: str) -> s
     })
 
 
-def fetch_ota_catalog(device: str, kind: str, region: str, cache_dir: str, force: bool = False) -> str:
-    """Fetch available OTA versions from Daniel Springer's catalog API."""
+def fetch_ota_catalog(
+    device: str,
+    kind: str,
+    region: str,
+    cache_dir: str,
+    force: bool = False,
+    role: str = "ota",
+) -> str:
+    """Fetch available Full OTA versions from Daniel Springer's catalog API (roms.danielspringer.at)."""
     import flasher_builder.ota_catalog as ota_cat
 
-    na = ota_cat.uses_na_api(device, region)
+    target_map = ota_cat.targets(device, kind, region)
+    target_dev, target_reg = target_map.get(role, target_map["ota"])
+    na = ota_cat.uses_na_api(target_dev, target_reg)
     data = ota_cat.load_catalog(Path(cache_dir), force=force, na=na)
-    releases = ota_cat.releases_for(data, device, region)
+    releases = ota_cat.releases_for(data, target_dev, target_reg)
     items = []
     for r in releases:
         items.append({
@@ -295,8 +304,17 @@ def fetch_ota_catalog(device: str, kind: str, region: str, cache_dir: str, force
             "model": str(r.get("model", "")),
             "size": str(r.get("size", "")),
             "patch": str(r.get("security_patch") or r.get("patch") or ""),
+            "isLatest": bool(r.get("is_latest", False)),
+            "packageType": str(r.get("package_type", "")),
+            "targetDevice": target_dev,
+            "targetRegion": target_reg,
         })
-    return json.dumps({"releases": items})
+    return json.dumps({
+        "targetDevice": target_dev,
+        "targetRegion": target_reg,
+        "stale": bool(data.get("_stale", False)),
+        "releases": items,
+    })
 
 
 def run_task(action: str, params_json: str, cancel_file: str, log_callback=None) -> str:

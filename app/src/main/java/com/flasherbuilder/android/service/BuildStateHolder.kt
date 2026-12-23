@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import org.json.JSONObject
 
 enum class JobStatus { IDLE, RUNNING, SUCCESS, CANCELLED, ERROR }
 
@@ -14,10 +15,13 @@ data class BuildRuntimeState(
     val currentStepText: String = "",
     val progressPercent: Int = -1,
     val logs: List<String> = emptyList(),
+    val downloadedOtaPath: String? = null,
+    val downloadedOtaRole: String = "",
 )
 
 object BuildStateHolder {
     private const val MAX_LOG_LINES = 3000
+    private const val OTA_RESULT_PREFIX = "@@OTA_RESULT "
 
     // Matches percentages like "45%", "(45%)", "45.6%"
     private val PERCENT_REGEX = Regex("""(?<!\d)(\d{1,3})(?:\.\d+)?%""")
@@ -35,12 +39,34 @@ object BuildStateHolder {
             currentStepText = summaryMessage,
             progressPercent = -1,
             logs = listOf(initialLog),
+            downloadedOtaPath = null,
+            downloadedOtaRole = "",
         )
     }
 
     fun appendLog(line: String) {
         val trimmed = line.trim()
         if (trimmed.isEmpty()) return
+
+        if (trimmed.startsWith(OTA_RESULT_PREFIX)) {
+            val payload = trimmed.removePrefix(OTA_RESULT_PREFIX).trim()
+            try {
+                val obj = JSONObject(payload)
+                val file = obj.optString("file", "")
+                val role = obj.optString("role", "ota")
+                if (file.isNotBlank()) {
+                    _state.update {
+                        it.copy(
+                            downloadedOtaPath = file,
+                            downloadedOtaRole = role,
+                        )
+                    }
+                }
+            } catch (_: Throwable) {
+                // Ignore malformed marker
+            }
+            return
+        }
 
         _state.update { current ->
             val nextLogs = if (current.logs.size >= MAX_LOG_LINES) {

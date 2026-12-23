@@ -40,10 +40,14 @@ data class SetupUiState(
     val checkingBloat: Boolean = false,
     val otaSourceInput: String = "",
     val otaCatalogId: String = "",
+    val otaCatalogVersion: String = "",
     val baseSourceInput: String = "",
     val baseCatalogId: String = "",
+    val baseCatalogVersion: String = "",
     val otaReleases: List<OtaRelease> = emptyList(),
     val loadingOtaReleases: Boolean = false,
+    val otaCatalogError: String? = null,
+    val activeCatalogRole: String = "ota",
     val zipOutput: Boolean = true,
     val vulnerableAbl: Boolean? = null,
     val freeSpaceGiB: Double = 0.0,
@@ -141,8 +145,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 selectedKind = firstKind?.name.orEmpty(),
                 selectedRegion = firstRegion,
                 otaCatalogId = "",
+                otaCatalogVersion = "",
                 baseCatalogId = "",
+                baseCatalogVersion = "",
                 otaReleases = emptyList(),
+                otaCatalogError = null,
                 vulnerableAbl = null,
             )
         }
@@ -157,8 +164,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 selectedKind = kind,
                 selectedRegion = firstRegion,
                 otaCatalogId = "",
+                otaCatalogVersion = "",
                 baseCatalogId = "",
+                baseCatalogVersion = "",
                 otaReleases = emptyList(),
+                otaCatalogError = null,
             )
         }
         recheckBloat()
@@ -169,28 +179,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 selectedRegion = region,
                 otaCatalogId = "",
+                otaCatalogVersion = "",
                 baseCatalogId = "",
+                baseCatalogVersion = "",
                 otaReleases = emptyList(),
+                otaCatalogError = null,
             )
         }
         recheckBloat()
     }
 
     fun setOtaSource(value: String) {
-        _uiState.update { it.copy(otaSourceInput = value, otaCatalogId = "") }
+        _uiState.update { it.copy(otaSourceInput = value, otaCatalogId = "", otaCatalogVersion = "") }
     }
 
-    fun setOtaCatalogRelease(release: OtaRelease) {
+    fun setOtaCatalogRelease(release: OtaRelease, role: String = "ota") {
+        val label = if (release.model.isNotBlank()) "${release.version} (${release.model})" else release.version
         _uiState.update {
-            it.copy(
-                otaCatalogId = release.id,
-                otaSourceInput = "${release.version} (${release.model})",
-            )
+            if (role == "base") {
+                it.copy(
+                    baseCatalogId = release.id,
+                    baseCatalogVersion = release.version,
+                    baseSourceInput = label,
+                )
+            } else {
+                it.copy(
+                    otaCatalogId = release.id,
+                    otaCatalogVersion = release.version,
+                    otaSourceInput = label,
+                )
+            }
         }
     }
 
     fun setBaseSource(value: String) {
-        _uiState.update { it.copy(baseSourceInput = value, baseCatalogId = "") }
+        _uiState.update { it.copy(baseSourceInput = value, baseCatalogId = "", baseCatalogVersion = "") }
     }
 
     fun setOutputDir(path: String) {
@@ -232,6 +255,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             it.copy(
                                 baseSourceInput = res.path,
                                 baseCatalogId = "",
+                                baseCatalogVersion = "",
                                 importingSafFile = false,
                                 safNotice = ctx.getString(R.string.fb_saf_base_direct),
                             )
@@ -239,6 +263,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             it.copy(
                                 otaSourceInput = res.path,
                                 otaCatalogId = "",
+                                otaCatalogVersion = "",
                                 importingSafFile = false,
                                 safNotice = ctx.getString(R.string.fb_saf_ota_direct),
                             )
@@ -252,6 +277,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             it.copy(
                                 baseSourceInput = res.path,
                                 baseCatalogId = "",
+                                baseCatalogVersion = "",
                                 importingSafFile = false,
                                 safNotice = notice,
                             )
@@ -259,6 +285,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             it.copy(
                                 otaSourceInput = res.path,
                                 otaCatalogId = "",
+                                otaCatalogVersion = "",
                                 importingSafFile = false,
                                 safNotice = notice,
                             )
@@ -303,11 +330,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun fetchOtaReleases(force: Boolean = false) {
+    fun fetchOtaReleases(force: Boolean = false, role: String = "ota") {
         val s = _uiState.value
         if (s.selectedDevice.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { it.copy(loadingOtaReleases = true) }
+            _uiState.update {
+                it.copy(
+                    loadingOtaReleases = true,
+                    otaCatalogError = null,
+                    activeCatalogRole = role,
+                )
+            }
             try {
                 val cacheDir = File(getApplication<Application>().cacheDir, "ota_catalog").apply { mkdirs() }
                 val releases = PythonBackend.fetchOtaCatalog(
@@ -317,11 +350,86 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     region = s.selectedRegion,
                     cacheDir = cacheDir.absolutePath,
                     force = force,
+                    role = role,
                 )
-                _uiState.update { it.copy(loadingOtaReleases = false, otaReleases = releases) }
+                _uiState.update {
+                    it.copy(
+                        loadingOtaReleases = false,
+                        otaReleases = releases,
+                        otaCatalogError = null,
+                    )
+                }
             } catch (e: Throwable) {
                 BuildStateHolder.appendLog("[OTA Catalog] ${e.message}")
-                _uiState.update { it.copy(loadingOtaReleases = false) }
+                _uiState.update {
+                    it.copy(
+                        loadingOtaReleases = false,
+                        otaReleases = emptyList(),
+                        otaCatalogError = e.message ?: localizedContext().getString(R.string.fb_catalog_error_default),
+                    )
+                }
+            }
+        }
+    }
+
+    fun runDownloadCatalogOta(release: OtaRelease, role: String = "ota") {
+        setOtaCatalogRelease(release, role)
+        runDownloadSelectedOta(role)
+    }
+
+    fun runDownloadSelectedOta(role: String = "ota") {
+        val s = _uiState.value
+        val catalogId = if (role == "base") s.baseCatalogId else s.otaCatalogId
+        if (catalogId.isBlank()) return
+        val versionLabel = (if (role == "base") s.baseCatalogVersion else s.otaCatalogVersion)
+            .ifBlank { catalogId }
+
+        val otaDir = File(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            "FlasherBuilder/ota",
+        ).apply { mkdirs() }
+
+        val safeName = "${s.selectedDevice}_${s.selectedRegion}_$versionLabel"
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .replace(Regex("_+"), "_")
+            .trim('_')
+        var target = File(otaDir, "$safeName.zip")
+        var suffix = 1
+        while (target.exists()) {
+            target = File(otaDir, "${safeName}_$suffix.zip")
+            suffix++
+        }
+
+        val json = JSONObject().apply {
+            put("device", s.selectedDevice)
+            put("kind", s.selectedKind)
+            put("region", s.selectedRegion)
+            put("downloadRole", role)
+            put("downloadPath", target.absolutePath)
+            if (role == "base") {
+                put("baseCatalogId", catalogId)
+            } else {
+                put("otaCatalogId", catalogId)
+            }
+        }
+        BuildForegroundService.startTask(getApplication(), "ota", json.toString())
+    }
+
+    fun onDownloadedOtaReady(role: String, filePath: String) {
+        val ctx = localizedContext()
+        _uiState.update {
+            if (role == "base") {
+                it.copy(
+                    baseSourceInput = filePath,
+                    baseCatalogId = "",
+                    safNotice = ctx.getString(R.string.fb_ota_downloaded_notice, filePath),
+                )
+            } else {
+                it.copy(
+                    otaSourceInput = filePath,
+                    otaCatalogId = "",
+                    safNotice = ctx.getString(R.string.fb_ota_downloaded_notice, filePath),
+                )
             }
         }
     }

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Refresh
@@ -72,7 +73,7 @@ fun FlasherBuilderScreen(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri: Uri? -> uri?.let(viewModel::onOutputTreeUriSelected) }
 
-    LaunchedEffect(build.status) {
+    LaunchedEffect(build.status, build.downloadedOtaPath) {
         when (build.status) {
             JobStatus.RUNNING -> {
                 showErrorLogDialog = false
@@ -80,6 +81,11 @@ fun FlasherBuilderScreen(
             JobStatus.SUCCESS -> {
                 if (build.activeAction == "bloat") {
                     viewModel.recheckBloat()
+                } else if (build.activeAction == "ota" && !build.downloadedOtaPath.isNullOrBlank()) {
+                    viewModel.onDownloadedOtaReady(
+                        role = build.downloadedOtaRole.ifBlank { "ota" },
+                        filePath = build.downloadedOtaPath!!,
+                    )
                 }
             }
             JobStatus.ERROR -> {
@@ -173,7 +179,19 @@ fun FlasherBuilderScreen(
                 onAblSelect = viewModel::setVulnerableAbl,
                 onOpenOtaCatalog = {
                     showCatalogDialog = true
-                    viewModel.fetchOtaReleases(force = false)
+                    viewModel.fetchOtaReleases(force = false, role = "ota")
+                },
+                onOpenBaseCatalog = {
+                    showCatalogDialog = true
+                    viewModel.fetchOtaReleases(force = false, role = "base")
+                },
+                onDownloadFullOta = {
+                    if (ui.otaCatalogId.isNotBlank()) {
+                        viewModel.runDownloadSelectedOta(role = "ota")
+                    } else {
+                        showCatalogDialog = true
+                        viewModel.fetchOtaReleases(force = false, role = "ota")
+                    }
                 },
                 onPickOtaFile = {
                     otaFilePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
@@ -192,10 +210,15 @@ fun FlasherBuilderScreen(
     if (showCatalogDialog) {
         OtaCatalogDialog(
             loading = ui.loadingOtaReleases,
+            errorMessage = ui.otaCatalogError,
             releases = ui.otaReleases,
-            onRefresh = { viewModel.fetchOtaReleases(force = true) },
+            onRefresh = { viewModel.fetchOtaReleases(force = true, role = ui.activeCatalogRole) },
             onSelect = {
-                viewModel.setOtaCatalogRelease(it)
+                viewModel.setOtaCatalogRelease(it, role = ui.activeCatalogRole)
+                showCatalogDialog = false
+            },
+            onDownload = {
+                viewModel.runDownloadCatalogOta(it, role = ui.activeCatalogRole)
                 showCatalogDialog = false
             },
             onDismiss = { showCatalogDialog = false },
@@ -438,6 +461,8 @@ private fun SetupTab(
     onZipToggle: (Boolean) -> Unit,
     onAblSelect: (Boolean) -> Unit,
     onOpenOtaCatalog: () -> Unit,
+    onOpenBaseCatalog: () -> Unit,
+    onDownloadFullOta: () -> Unit,
     onPickOtaFile: () -> Unit,
     onPickBaseFile: () -> Unit,
     onPickOutputFolder: () -> Unit,
@@ -612,6 +637,21 @@ private fun SetupTab(
                         Text(stringResource(R.string.fb_ota_catalog))
                     }
                 }
+                FilledTonalButton(
+                    onClick = onDownloadFullOta,
+                    enabled = !isRunning && !ui.importingSafFile,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Default.Download, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (ui.otaCatalogId.isNotBlank()) {
+                            stringResource(R.string.fb_download_full_ota_selected)
+                        } else {
+                            stringResource(R.string.fb_download_full_ota)
+                        }
+                    )
+                }
                 if (ui.importingSafFile) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
@@ -630,14 +670,26 @@ private fun SetupTab(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
-                    OutlinedButton(
-                        onClick = onPickBaseFile,
-                        enabled = !isRunning && !ui.importingSafFile,
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(Icons.Default.FolderOpen, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.fb_pick_base_zip))
+                        OutlinedButton(
+                            onClick = onPickBaseFile,
+                            enabled = !isRunning && !ui.importingSafFile,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(Icons.Default.FolderOpen, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.fb_pick_base_zip))
+                        }
+                        OutlinedButton(
+                            onClick = onOpenBaseCatalog,
+                            enabled = !isRunning && !ui.importingSafFile,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.fb_ota_catalog))
+                        }
                     }
                 }
             }
@@ -726,9 +778,11 @@ private fun DropdownField(
 @Composable
 private fun OtaCatalogDialog(
     loading: Boolean,
+    errorMessage: String?,
     releases: List<OtaRelease>,
     onRefresh: () -> Unit,
     onSelect: (OtaRelease) -> Unit,
+    onDownload: (OtaRelease) -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
@@ -739,7 +793,14 @@ private fun OtaCatalogDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.fb_catalog_title))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.fb_catalog_title))
+                    Text(
+                        text = stringResource(R.string.fb_catalog_source_subtitle),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 IconButton(onClick = onRefresh, enabled = !loading) {
                     Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.common_refresh))
                 }
@@ -750,22 +811,56 @@ private fun OtaCatalogDialog(
                 Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
+            } else if (!errorMessage.isNullOrBlank()) {
+                Text(
+                    text = errorMessage,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             } else if (releases.isEmpty()) {
                 Text(stringResource(R.string.fb_catalog_empty))
             } else {
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                LazyColumn(Modifier.heightIn(max = 380.dp)) {
                     items(releases) { item ->
-                        Column(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onSelect(item) }
                                 .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(item.version, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                stringResource(R.string.fb_catalog_meta_format, item.model, item.size, item.patch),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text(item.version, fontWeight = FontWeight.SemiBold)
+                                    if (item.isLatest) {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.primaryContainer,
+                                            shape = MaterialTheme.shapes.extraSmall,
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.fb_catalog_latest),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                                Text(
+                                    stringResource(R.string.fb_catalog_meta_format, item.model, item.size, item.patch),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            IconButton(onClick = { onDownload(item) }) {
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = stringResource(R.string.fb_download_full_ota),
+                                )
+                            }
                         }
                         HorizontalDivider()
                     }

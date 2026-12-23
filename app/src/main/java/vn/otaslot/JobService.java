@@ -408,7 +408,8 @@ public final class JobService extends Service {
             throw new IOException(ctx.getString(R.string.ota_err_arm64_required));
         }
         String path = session.work.getAbsolutePath();
-        String command = "exec " + quoted(binary) + " " + quoted(action) + " " + quoted(path);
+        String lang = LocaleHelper.getLanguage(this);
+        String command = "OTASLOT_LANG=" + quoted(lang) + " exec " + quoted(binary) + " " + quoted(action) + " " + quoted(path);
         for (String argument : arguments) command += " " + quoted(argument);
         Process process = new ProcessBuilder("su", "-c", command).redirectErrorStream(true).start();
         String detail = "";

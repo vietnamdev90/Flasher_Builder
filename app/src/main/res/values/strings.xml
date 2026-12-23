@@ -72,6 +72,12 @@
     <string name="fb_view_error_log">View Log</string>
     <string name="fb_error_log_title">Build Error Log</string>
     <string name="fb_copy_log">Copy log</string>
+    <string name="fb_download_full_ota">Download Full OTA (Daniel Springer)</string>
+    <string name="fb_download_full_ota_selected">Download Selected Full OTA ZIP</string>
+    <string name="fb_ota_downloaded_notice">Downloaded Full OTA: %1$s</string>
+    <string name="fb_catalog_source_subtitle">roms.danielspringer.at</string>
+    <string name="fb_catalog_latest">Latest</string>
+    <string name="fb_catalog_error_default">Failed to load OTA catalog.</string>
     <string name="fb_catalog_title">OTA Version Catalog</string>
     <string name="fb_catalog_empty">No OTA releases found for this selection.</string>
     <string name="fb_catalog_meta_format">%1$s • %2$s • Patch: %3$s</string>

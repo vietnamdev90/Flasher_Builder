@@ -47,6 +47,10 @@ data class OtaRelease(
     val model: String,
     val size: String,
     val patch: String,
+    val isLatest: Boolean = false,
+    val packageType: String = "",
+    val targetDevice: String = "",
+    val targetRegion: String = "",
 )
 
 data class TaskResult(
@@ -150,12 +154,14 @@ object PythonBackend {
         region: String,
         cacheDir: String,
         force: Boolean = false,
+        role: String = "ota",
     ): List<OtaRelease> {
         ensureInitialized(context)
         val raw = bridge()
-            .callAttr("fetch_ota_catalog", device, kind, region, cacheDir, force)
+            .callAttr("fetch_ota_catalog", device, kind, region, cacheDir, force, role)
             .toString()
-        val arr = JSONObject(raw).getJSONArray("releases")
+        val obj = JSONObject(raw)
+        val arr = obj.getJSONArray("releases")
         return buildList {
             for (i in 0 until arr.length()) {
                 val r = arr.getJSONObject(i)
@@ -166,6 +172,10 @@ object PythonBackend {
                         model = r.optString("model", ""),
                         size = r.optString("size", ""),
                         patch = r.optString("patch", ""),
+                        isLatest = r.optBoolean("isLatest", false),
+                        packageType = r.optString("packageType", ""),
+                        targetDevice = r.optString("targetDevice", ""),
+                        targetRegion = r.optString("targetRegion", ""),
                     )
                 )
             }

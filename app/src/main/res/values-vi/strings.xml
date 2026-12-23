@@ -72,6 +72,12 @@
     <string name="fb_view_error_log">Xem lỗi</string>
     <string name="fb_error_log_title">Log lỗi</string>
     <string name="fb_copy_log">Sao chép log</string>
+    <string name="fb_download_full_ota">Tải Full OTA (Daniel Springer)</string>
+    <string name="fb_download_full_ota_selected">Tải bản Full OTA đã chọn</string>
+    <string name="fb_ota_downloaded_notice">Đã tải Full OTA: %1$s</string>
+    <string name="fb_catalog_source_subtitle">roms.danielspringer.at</string>
+    <string name="fb_catalog_latest">Mới nhất</string>
+    <string name="fb_catalog_error_default">Không tải được danh sách OTA Catalog.</string>
     <string name="fb_catalog_title">OTA Version Catalog</string>
     <string name="fb_catalog_empty">Không tìm thấy bản OTA nào cho lựa chọn này.</string>
     <string name="fb_catalog_meta_format">%1$s • %2$s • Patch: %3$s</string>

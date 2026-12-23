@@ -131,11 +131,11 @@ jobs:
             cp tmp_upstream/tools/fastzip/target/aarch64-linux-android/release/fastzip app/src/main/jniLibs/arm64-v8a/libfastzip.so
           fi
 
-      - name: Build OTA Slot native arm64-v8a binaries (libotaworker, mke2fs, e2fsck, selinuxlabel)
+      - name: Build OTA Slot native arm64-v8a binaries (bilingual libotaworker, mke2fs, e2fsck, selinuxlabel)
         run: |
           git clone --depth 1 --branch "${{ github.event.inputs.ota_ref || 'main' }}" https://github.com/vietnamdev90/OTA.git tmp_ota
           (
-            cd tmp_ota/worker
+            cd ota_worker
             go test -buildvcs=false ./...
           )
           (
@@ -143,15 +143,19 @@ jobs:
             chmod +x build-ext4-tools.sh build-xz.sh
             JOBS="$(nproc)" ./build-ext4-tools.sh
             CC="aarch64-buildroot-linux-musl-gcc" XZ_BUILD="$PWD/build/xz-arm64" ./build-xz.sh
-            cd worker
+          )
+          (
+            XZ_ROOT="$PWD/tmp_ota/build/xz-arm64"
+            OUT_BIN="$PWD/tmp_ota/build/libotaworker.so"
+            cd ota_worker
             CGO_ENABLED=1 GOOS=linux GOARCH=arm64 \
               CC="aarch64-buildroot-linux-musl-gcc" \
               CXX="aarch64-buildroot-linux-musl-g++" \
-              CGO_CFLAGS="-O2 -I$PWD/../build/xz-arm64/xz-5.8.1/src/liblzma/api" \
-              CGO_LDFLAGS="$PWD/../build/xz-arm64/obj/src/liblzma/.libs/liblzma.a" \
+              CGO_CFLAGS="-O2 -I$XZ_ROOT/xz-5.8.1/src/liblzma/api" \
+              CGO_LDFLAGS="$XZ_ROOT/obj/src/liblzma/.libs/liblzma.a" \
               go build -tags=fastxz -buildvcs=false -trimpath \
               -ldflags="-s -w -linkmode=external -extldflags '-static -Wl,-z,max-page-size=16384,-z,common-page-size=16384'" \
-              -o "$PWD/../build/libotaworker.so" .
+              -o "$OUT_BIN" .
           )
           mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/assets/legal
           install -m 755 tmp_ota/build/libotaworker.so app/src/main/jniLibs/arm64-v8a/libotaworker.so
