@@ -453,12 +453,7 @@ func flashAllowed(p plan) error {
 	if err == nil && ((active == "a" && requested == "1") || (active == "b" && requested == "0")) {
 		return trErr("Máy đang lên lịch khởi động vào slot đích", "Device is already scheduled to boot into target slot")
 	}
-	if p.Virtual || prop("ro.virtual_ab.enabled") == "true" || prop("ro.virtual_ab.compression.enabled") == "true" {
-		state, err := command("snapshotctl", "dump")
-		if err != nil || !idleSnapshot.MatchString(state) || strings.Contains(state, "Snapshot:") {
-			return trErr("Virtual A/B có snapshot hoặc chưa xác nhận được snapshot đang rảnh", "Virtual A/B has an active snapshot or snapshot idle state could not be confirmed")
-		}
-	}
+
 	if status, err := command("update_engine_client", "--status"); err == nil &&
 		strings.Contains(status, "CURRENT_OP=") && !strings.Contains(status, "CURRENT_OP=UPDATE_STATUS_IDLE") {
 		return trErr("Android Update Engine đang thực hiện một cập nhật", "Android Update Engine is currently running an update")
