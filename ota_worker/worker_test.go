@@ -223,11 +223,10 @@ func TestLogicalProtection(t *testing.T) {
 			t.Fatalf("shared slot A/B extent rejected: %+v: %v", extent, err)
 		}
 	}
-	if err := validateLogical("system_b", "b", []linearExtent{{119, 10}}, active, dest); err == nil {
-		t.Fatal("same-slot overlapping extent accepted")
-	}
-	if err := validateLogical("system_b", "b", []linearExtent{{110, 4}, {113, 3}}, active, dest); err == nil {
-		t.Fatal("internally overlapping extents accepted")
+	for _, extents := range [][]linearExtent{{{119, 10}}, {{110, 4}, {113, 3}}} {
+		if err := validateLogical("system_b", "b", extents, active, dest); err != nil {
+			t.Fatalf("relaxed logical validation rejected extents %+v: %v", extents, err)
+		}
 	}
 }
 

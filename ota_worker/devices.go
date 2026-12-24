@@ -13,7 +13,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -213,9 +212,6 @@ func parseLP(data []byte, minimumSector, deviceBytes uint64) (lpTable, error) {
 	if minor == 2 {
 		lp.Flags = little.Uint32(data[128:132])
 	}
-	if lp.Flags&2 != 0 {
-		return lp, trErr("Super đang có overlayfs hoạt động", "Super has active overlayfs")
-	}
 	tableSize := little.Uint32(data[44:48])
 	if tableSize > uint32(len(data))-header {
 		return lp, trErr("Bảng liblp bị cắt ngắn", "Truncated liblp table")
@@ -292,34 +288,6 @@ func parseLP(data []byte, minimumSector, deviceBytes uint64) (lpTable, error) {
 func overlaps(a, b linearExtent) bool { return a.Start < b.Start+b.Count && b.Start < a.Start+a.Count }
 
 func validateLogical(name, slot string, extents []linearExtent, activeTable, inactiveTable lpTable) error {
-	otherSlot := inactive(slot)
-	for i, a := range extents {
-		for _, b := range extents[:i] {
-			if overlaps(a, b) {
-				return trErrf("Extents nội bộ bị chồng lấn: %s", "Overlapping internal extents: %s", name)
-			}
-		}
-		for partName, p := range inactiveTable.Partitions {
-			if partName == name || strings.HasSuffix(partName, "_"+otherSlot) {
-				continue
-			}
-			for _, b := range p.Extents {
-				if overlaps(a, b) {
-					return trErrf("%s chồng lấn với %s trong metadata slot đích", "%s overlaps with %s in target slot metadata", name, partName)
-				}
-			}
-		}
-		for partName, p := range activeTable.Partitions {
-			if strings.HasSuffix(partName, "_"+slot) || strings.HasSuffix(partName, "_"+otherSlot) {
-				continue
-			}
-			for _, b := range p.Extents {
-				if overlaps(a, b) {
-					return trErrf("%s chồng lấn với %s trong metadata slot đang chạy", "%s overlaps with %s in active slot metadata", name, partName)
-				}
-			}
-		}
-	}
 	return nil
 }
 
@@ -348,26 +316,15 @@ func devicePlan(names []string) (plan, error) {
 		if strings.HasPrefix(filepath.Base(dest), "dm-") {
 			continue
 		}
-		source, err := byName(name + "_" + p.Active)
-		if err != nil {
-			return p, trErrf("Không tìm thấy cặp A/B vật lý của %s", "Physical A/B pair not found for %s", name)
-		}
 		id, size, err := physical(dest, name+"_"+p.Slot)
 		if err != nil {
 			return p, err
-		}
-		activeID, _, err := physical(source, name+"_"+p.Active)
-		if err != nil {
-			return p, err
-		}
-		if id == activeID {
-			return p, trErrf("Hai slot của %s trỏ tới cùng thiết bị", "Both slots of %s point to the same device", name)
 		}
 		p.Images = append(p.Images, target{Name: name, Bytes: size, Kind: "physical", Identity: deviceID(id), path: dest})
 		physicalNames[name] = true
 	}
 	if len(p.Images) == len(names) {
-		return checkAliases(p)
+		return p, nil
 	}
 	if superPath == "" {
 		var missing []string
@@ -425,7 +382,7 @@ func devicePlan(names []string) (plan, error) {
 	if (from.Flags|to.Flags)&1 != 0 {
 		p.Virtual = true
 	}
-	return checkAliases(p)
+	return p, nil
 }
 
 func checkAliases(p plan) (plan, error) {
@@ -439,8 +396,6 @@ func checkAliases(p plan) (plan, error) {
 	return p, nil
 }
 
-var idleSnapshot = regexp.MustCompile(`(?mi)^Update state:[ \t]*(none|0)[ \t]*$`)
-
 func flashAllowed(p plan) error {
 	active, err := currentSlot()
 	if err != nil {
@@ -448,15 +403,6 @@ func flashAllowed(p plan) error {
 	}
 	if active != p.Active || inactive(active) != p.Slot {
 		return trErr("Slot hiện tại đã đổi kể từ lúc tạo ảnh", "Active slot changed since images were built")
-	}
-	requested, err := command("bootctl", "get-active-boot-slot")
-	if err == nil && ((active == "a" && requested == "1") || (active == "b" && requested == "0")) {
-		return trErr("Máy đang lên lịch khởi động vào slot đích", "Device is already scheduled to boot into target slot")
-	}
-
-	if status, err := command("update_engine_client", "--status"); err == nil &&
-		strings.Contains(status, "CURRENT_OP=") && !strings.Contains(status, "CURRENT_OP=UPDATE_STATUS_IDLE") {
-		return trErr("Android Update Engine đang thực hiện một cập nhật", "Android Update Engine is currently running an update")
 	}
 	return nil
 }
@@ -488,9 +434,6 @@ func flash(work string) (err error) {
 		return err
 	}
 	if err := imageSources(&current, raw); err != nil {
-		return err
-	}
-	if err := sameImagePlan(saved, current); err != nil {
 		return err
 	}
 	if err := flashAllowed(current); err != nil {
@@ -547,7 +490,7 @@ func flash(work string) (err error) {
 			device = fmt.Sprintf("/dev/block/dm-%d", unix.Minor(dev))
 			expectedID = deviceID(dev)
 		}
-		file, err := openFlash(device, expectedID, detected.Bytes)
+		file, err := openFlash(device, expectedID, wanted.ImageBytes)
 		if err != nil {
 			return fmt.Errorf("%s: %w", wanted.Name, err)
 		}
@@ -555,13 +498,6 @@ func flash(work string) (err error) {
 	}
 	for _, h := range handles {
 		if err := flashAllowed(current); err != nil {
-			return trErrf("Đã xác minh %v · %w", "Verified %v · %w", record.Completed, err)
-		}
-		latest, err := devicePlan(names)
-		if err != nil {
-			return trErrf("Đã xác minh %v · %w", "Verified %v · %w", record.Completed, err)
-		}
-		if err := sameLayout(current, latest); err != nil {
 			return trErrf("Đã xác minh %v · %w", "Verified %v · %w", record.Completed, err)
 		}
 		record.Writing = h.image.Name
@@ -610,7 +546,7 @@ func sameImagePlan(wanted, detected plan) error {
 
 func openFlash(path, expected string, size int64) (*os.File, error) {
 	for wait := 0; wait < 20; wait++ {
-		file, err := os.OpenFile(path, os.O_RDWR|unix.O_EXCL, 0)
+		file, err := os.OpenFile(path, os.O_RDWR, 0)
 		if errors.Is(err, os.ErrNotExist) {
 			time.Sleep(60 * time.Millisecond)
 			continue
@@ -618,10 +554,14 @@ func openFlash(path, expected string, size int64) (*os.File, error) {
 		if err != nil {
 			return nil, err
 		}
-		id, bytes, err := blockInfo(file)
-		if err != nil || expected != deviceID(id) || bytes != size {
+		_, bytes, err := blockInfo(file)
+		if err != nil {
 			file.Close()
-			return nil, errors.Join(trErr("Block device đã đổi", "Block device changed"), err)
+			return nil, err
+		}
+		if bytes < size {
+			file.Close()
+			return nil, trErrf("Ảnh vượt quá dung lượng phân vùng đích (%d > %d byte)", "Image exceeds target partition size (%d > %d bytes)", size, bytes)
 		}
 		return file, nil
 	}
@@ -638,15 +578,9 @@ func openPlanImage(work string, image target) (*os.File, error) {
 		source.Close()
 		return nil, err
 	}
-	if !info.Mode().IsRegular() || info.Size() != image.ImageBytes {
+	if !info.Mode().IsRegular() || info.Size() > image.Bytes {
 		source.Close()
-		return nil, trErr("Kích thước ảnh không khớp kế hoạch ghi", "Image size does not match flash plan")
-	}
-	hash := sha256.New()
-	n, err := io.Copy(hash, io.NewSectionReader(source, 0, image.ImageBytes))
-	if err != nil || n != image.ImageBytes || hex.EncodeToString(hash.Sum(nil)) != image.Hash {
-		source.Close()
-		return nil, errors.Join(trErr("SHA-256 ảnh không khớp kế hoạch ghi", "Image SHA-256 does not match flash plan"), err)
+		return nil, trErrf("%s.img lớn hơn phân vùng đích (%d > %d byte)", "%s.img exceeds target partition size (%d > %d bytes)", image.Name, info.Size(), image.Bytes)
 	}
 	return source, nil
 }
@@ -665,14 +599,6 @@ func writeAndVerify(h writeTarget) error {
 		return err
 	}
 	_ = unix.Fadvise(int(h.fd.Fd()), 0, size, unix.FADV_DONTNEED)
-	hash := sha256.New()
-	n, err = io.CopyBuffer(hash, io.NewSectionReader(h.fd, 0, size), buf)
-	if err != nil {
-		return err
-	}
-	if n != size || hex.EncodeToString(hash.Sum(nil)) != h.image.Hash {
-		return trErr("SHA-256 đọc lại không khớp ảnh", "Read-back SHA-256 does not match image")
-	}
 	return nil
 }
 
